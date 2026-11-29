@@ -2,31 +2,48 @@
 require('dotenv').config();
 const fs=require('node:fs'),path=require('node:path');
 const {Client,Collection,GatewayIntentBits,REST,Routes,MessageFlags}=require('discord.js');
-const express=require('express');const storage=require('./services/storage');
-if(!process.env.TOKEN){console.error('[MARVEX] .env içinde TOKEN eksik.');process.exit(1);}
-const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildMessages,GatewayIntentBits.GuildVoiceStates]});
+const express=require('express'),storage=require('./services/storage');
+if(!process.env.TOKEN){console.error('[MARVEX] TOKEN ortam değişkeni eksik.');process.exit(1);}
+const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent,GatewayIntentBits.GuildVoiceStates]});
 client.commands=new Collection();client.storage=storage;const payload=[];
-for(const f of fs.readdirSync(path.join(__dirname,'commands')).filter(x=>x.endsWith('.js')).sort()){
- const c=require(path.join(__dirname,'commands',f));if(!c.data||typeof c.execute!=='function')throw Error('Geçersiz komut: '+f);
- const d=c.data.toJSON();if(client.commands.has(d.name))throw Error('Tekrarlanan komut: '+d.name);client.commands.set(d.name,c);payload.push(d);
+for(const file of fs.readdirSync(path.join(__dirname,'commands')).filter(x=>x.endsWith('.js')).sort()){
+ const command=require(path.join(__dirname,'commands',file));
+ if(!command.data||typeof command.execute!=='function')throw new Error('Geçersiz komut modülü: '+file);
+ const data=command.data.toJSON();if(client.commands.has(data.name))throw new Error('Tekrarlanan komut: '+data.name);
+ client.commands.set(data.name,command);payload.push(data);
 }
-const app=express();app.disable('x-powered-by');app.get('/',(_q,s)=>s.status(200).send('MARVEX online'));
-app.get('/health',(_q,s)=>s.json({ok:true,discord:client.isReady()?'ready':'connecting',commands:client.commands.size,uptime:Math.floor(process.uptime())}));
+const app=express();app.disable('x-powered-by');
+app.get('/',(_req,res)=>res.status(200).send('MARVEX online'));
+app.get('/health',(_req,res)=>res.status(client.isReady()?200:503).json({ok:client.isReady(),discord:client.isReady()?'ready':'connecting',commands:client.commands.size,uptime:Math.floor(process.uptime())}));
 const server=app.listen(Number(process.env.PORT)||3000,'0.0.0.0');
-client.once('clientReady',async()=>{console.log('[MARVEX] '+client.user.tag+' bağlandı.');try{await new REST({version:'10'}).setToken(process.env.TOKEN).put(Routes.applicationCommands(client.application.id),{body:payload});console.log('[MARVEX] '+payload.length+' slash komutu kaydedildi.');}catch(e){console.error('[MARVEX] Komut kaydı hatası:',e);}const backup=require('./services/sunucuYedek');setInterval(async()=>{for(const guild of client.guilds.cache.values()){if(client.storage.get(guild.id,'guardAktif',false)){try{await backup.create(guild);}catch(err){console.error('[MARVEX] Otomatik yedek hatası:',guild.id,err);}}}},60000).unref();});
-async function fail(i,msg){if(!i.isRepliable())return;try{const p={content:msg,flags:MessageFlags.Ephemeral};if(i.deferred||i.replied)await i.followUp(p);else await i.reply(p);}catch(e){console.error('Yanıt hatası:',e);}}
-client.on('interactionCreate',async i=>{if(i.isButton()){const h=require('./events/buttons');return h(i,client).catch(e=>{console.error(e);fail(i,'İşlem tamamlanamadı.');});}if(!i.isChatInputCommand())return;const c=client.commands.get(i.commandName);if(!c)return fail(i,'Komut bulunamadı.');try{await c.execute(i,client);}catch(e){console.error('[MARVEX] /'+i.commandName,e);await fail(i,'İşlem sırasında hata oluştu; ayrıntı kaydedildi.');}});
-client.on('guildMemberAdd',m=>require('./events/member').join(m,client).catch(console.error));
-client.on('guildMemberRemove',m=>require('./events/member').leave(m,client).catch(console.error));
-client.on('voiceStateUpdate',(a,b)=>require('./events/voice').update(a,b,client).catch(console.error));
-client.on('guildAuditLogEntryCreate',(entry,guild)=>require('./events/guard').audit(entry,guild,client).catch(console.error));
-client.on('guildBanAdd',ban=>require('./events/logs').ban(ban,client));
-client.on('guildMemberUpdate',(oldM,newM)=>require('./events/logs').member(oldM,newM,client));
-client.on('messageDelete',message=>require('./events/logs').message(message,client));
-client.on('channelCreate',channel=>require('./events/logs').channel(channel,client,'Kanal oluşturuldu'));
-client.on('channelDelete',channel=>require('./events/logs').channel(channel,client,'Kanal silindi'));
-client.on('guildCreate',g=>console.log('[MARVEX] Sunucuya eklendi:',g.name));
-client.on('error',e=>console.error('[Discord]',e));process.on('unhandledRejection',e=>console.error('[MARVEX] Promise:',e));
-let closing=false;async function shutdown(sig){if(closing)return;closing=true;console.log('[MARVEX] Kapanıyor:',sig);try{await storage.flush();}catch(e){console.error(e);}server.close(()=>{client.destroy();process.exit(0);});setTimeout(()=>process.exit(1),10000).unref();}
+async function fail(i,message){if(!i.isRepliable())return;try{const p={content:message,flags:MessageFlags.Ephemeral};if(i.deferred||i.replied)await i.followUp(p);else await i.reply(p);}catch(error){console.error('[MARVEX] Yanıt gönderilemedi:',error.message);}}
+client.once('clientReady',async()=>{
+ console.log('[MARVEX] '+client.user.tag+' bağlandı. '+payload.length+' komut bulundu.');
+ try{await new REST({version:'10'}).setToken(process.env.TOKEN).put(Routes.applicationCommands(client.application.id),{body:payload});console.log('[MARVEX] Slash komutları Discord API üzerinde güncellendi.');}
+ catch(error){console.error('[MARVEX] Komut kaydı başarısız:',error);}
+ const backup=require('./services/sunucuYedek');
+ const timer=setInterval(async()=>{for(const guild of client.guilds.cache.values()){if(client.storage.get(guild.id,'guardAktif',false)){try{await backup.create(guild);}catch(error){console.error('[MARVEX] Otomatik yedek başarısız:',guild.id,error);}}}},15*60*1000);timer.unref();
+});
+client.on('interactionCreate',async i=>{
+ if(i.isButton()){try{return await require('./events/buttons')(i,client);}catch(error){console.error('[MARVEX] Buton işlemi:',error);return fail(i,'İşlem tamamlanamadı. Yetki ve kanal ayarlarını kontrol et.');}}
+ if(!i.isChatInputCommand())return;
+ const command=client.commands.get(i.commandName);if(!command)return fail(i,'Komut bulunamadı. /yardim komutunu kullan.');
+ try{await command.execute(i,client);}catch(error){console.error('[MARVEX] /'+i.commandName+' başarısız:',error);return fail(i,'Komut çalışırken hata oluştu. Hata kaydedildi; daha sonra tekrar dene.');}
+});
+client.on('messageCreate',message=>require('./events/automod').handle(message,client).catch(error=>console.error('[MARVEX] AutoMod:',error)));
+client.on('guildMemberAdd',member=>require('./events/member').join(member,client).catch(error=>console.error('[MARVEX] Üye katılımı:',error)));
+client.on('guildMemberRemove',member=>require('./events/member').leave(member,client).catch(error=>console.error('[MARVEX] Üye ayrılışı:',error)));
+client.on('voiceStateUpdate',(oldState,newState)=>require('./events/voice').update(oldState,newState,client).catch(error=>console.error('[MARVEX] Ses sistemi:',error)));
+client.on('guildAuditLogEntryCreate',(entry,guild)=>require('./events/guard').audit(entry,guild,client).catch(error=>console.error('[MARVEX] Guard:',error)));
+client.on('guildBanAdd',ban=>require('./events/logs').ban(ban,client).catch(console.error));
+client.on('guildMemberUpdate',(oldMember,newMember)=>require('./events/logs').member(oldMember,newMember,client).catch(console.error));
+client.on('messageDelete',message=>require('./events/logs').message(message,client).catch(console.error));
+client.on('channelCreate',channel=>require('./events/logs').channel(channel,client,'Kanal oluşturuldu').catch(console.error));
+client.on('channelDelete',channel=>require('./events/logs').channel(channel,client,'Kanal silindi').catch(console.error));
+client.on('guildCreate',guild=>console.log('[MARVEX] Yeni sunucu:',guild.name,guild.id));
+client.on('error',error=>console.error('[MARVEX] Discord istemcisi:',error));
+process.on('unhandledRejection',error=>console.error('[MARVEX] Yakalanmamış Promise:',error));
+let closing=false;
+async function shutdown(signal){if(closing)return;closing=true;console.log('[MARVEX] Kapanıyor:',signal);try{await storage.flush();}catch(error){console.error('[MARVEX] Veri kaydı başarısız:',error);}server.close(()=>{client.destroy();process.exit(0);});setTimeout(()=>process.exit(1),10000).unref();}
 process.once('SIGINT',()=>shutdown('SIGINT'));process.once('SIGTERM',()=>shutdown('SIGTERM'));
-client.login(process.env.TOKEN).catch(e=>{console.error('[MARVEX] Giriş başarısız:',e);process.exit(1);});
+client.login(process.env.TOKEN).catch(error=>{console.error('[MARVEX] Discord giriş hatası:',error);process.exit(1);});

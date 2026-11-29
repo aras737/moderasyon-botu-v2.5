@@ -1,0 +1,9 @@
+'use strict';
+const {SlashCommandBuilder,PermissionFlagsBits,EmbedBuilder}=require('discord.js');
+const {reply,COLORS}=require('../utils/brand');
+const KEYS=['spam','link','invite','caps'];
+module.exports={data:new SlashCommandBuilder().setName('otomod').setDescription('Otomatik moderasyon filtrelerini yapılandırır').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+.addSubcommand(s=>s.setName('durum').setDescription('Aktif filtreleri göster'))
+.addSubcommand(s=>s.setName('ac').setDescription('Bir filtreyi açar').addStringOption(o=>o.setName('filtre').setDescription('Açılacak filtre').setRequired(true).addChoices({name:'Spam koruması',value:'spam'},{name:'Bağlantı filtresi',value:'link'},{name:'Davet filtresi',value:'invite'},{name:'Büyük harf filtresi',value:'caps'})))
+.addSubcommand(s=>s.setName('kapat').setDescription('Bir filtreyi kapatır').addStringOption(o=>o.setName('filtre').setDescription('Kapatılacak filtre').setRequired(true).addChoices({name:'Spam koruması',value:'spam'},{name:'Bağlantı filtresi',value:'link'},{name:'Davet filtresi',value:'invite'},{name:'Büyük harf filtresi',value:'caps'}))),
+async execute(i){const sub=i.options.getSubcommand(),state=i.client.storage.get(i.guildId,'automod',{spam:false,link:false,invite:false,caps:false});if(sub==='durum'){const e=new EmbedBuilder().setColor(COLORS.primary).setTitle('🛡️ MARVEX • Otomatik Moderasyon').setDescription(KEYS.map(k=>(state[k]?'🟢':'⚫')+' **'+({spam:'Spam koruması',link:'Bağlantı filtresi',invite:'Discord davet filtresi',caps:'Büyük harf filtresi'}[k])+'**').join('\n')).addFields({name:'Gerekli ayar',value:'Mesaj içeriği denetimi için Discord Developer Portal üzerinden Message Content Intent etkin olmalıdır.'});return reply(i,{embeds:[e]});}const key=i.options.getString('filtre',true);state[key]=sub==='ac';await i.client.storage.set(i.guildId,'automod',state);return reply(i,(state[key]?'✅ Açıldı: ':'🔕 Kapatıldı: ')+key+'.');}};
