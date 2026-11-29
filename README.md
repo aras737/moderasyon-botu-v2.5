@@ -1,12 +1,14 @@
 # MARVEX Discord Bot
 
-MARVEX, discord.js v14 tabanlı Türkçe sunucu yönetimi, moderasyon ve güvenlik botudur.
+MARVEX, discord.js v14 tabanlı Türkçe sunucu yönetimi, moderasyon, güvenlik ve topluluk botudur.
 
-## Sistemler
-- Moderasyon: ban, kick, timeout, uyarı, sicil ve işlem kayıtları
-- Güvenlik: Guard (Anti-Nuke temel eşik denetimi), Anti-Bot ve güvenli listeler
+## Özellikler
+- Moderasyon: ban, kick, timeout, uyarı, sicil, kanal kilidi, yavaş mod ve vaka kayıtları
+- Güvenlik: Guard eşik denetimi, Anti-Bot, güvenli listeler ve saldırı bildirimleri
 - AutoMod: spam, bağlantı, Discord daveti ve aşırı büyük harf filtreleri
-- Yönetim: log, giriş/çıkış, duyuru, ticket ve geçici ses odaları
+- Topluluk: ticket, öneri değerlendirme, çekiliş ve otomatik rol
+- Seviye: mesaj XP'si, seviye atlama, profil ve liderlik sıralaması
+- Yönetim: log, giriş/çıkış, duyuru, geçici ses odaları
 - Bilgi: kullanıcı, sunucu, istatistik, ping ve yardım komutları
 
 ## Kurulum
@@ -23,10 +25,10 @@ MARVEX, discord.js v14 tabanlı Türkçe sunucu yönetimi, moderasyon ve güvenl
 - MARVEX_EMOJI: İsteğe bağlı özel emoji biçimi; ör. <:marvex:123456789012345678>
 
 ## Discord Developer Portal
-AutoMod mesaj içeriğini analiz edebilmek için Message Content Intent etkin olmalıdır. Üye giriş/çıkış ve Anti-Bot için Server Members Intent etkin olmalıdır. Kodda gerekli Gateway intentleri tanımlıdır; Portal'da da açılmalıdır.
+AutoMod ve XP için Message Content Intent etkin olmalıdır. Üye giriş/çıkış ve Anti-Bot için Server Members Intent etkin olmalıdır. Kodda gerekli Gateway intentleri tanımlıdır; Portal'da da açılmalıdır.
 
 ## Render
-Render Free disk kalıcı değildir. DATA_DIR için ücretli/persistent disk veya harici kalıcı veritabanı gerekir; aksi durumda yeniden dağıtım/uyku sonrası JSON verileri kaybolabilir.
+Render Free disk kalıcı değildir. DATA_DIR için kalıcı disk veya harici kalıcı veritabanı gerekir; aksi durumda yeniden dağıtım/uyku sonrası JSON verileri kaybolabilir.
 
 ## Güvenlik notu
 Guard eşik tabanlı koruma sağlar; her saldırıyı yakalayacağı garanti edilemez. Botun rolünü yönetilecek rollerin ve üyelerin üstünde tut, yalnızca gerekli yetkileri ver ve güvenli listeyi dikkatli yönet.

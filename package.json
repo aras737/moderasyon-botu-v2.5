@@ -1,6 +1,9 @@
 {
-  "name":"marvex-discord-bot","version":"1.0.0","private":true,"main":"index.js",
+  "name":"marvex-discord-bot",
+  "version":"2.0.0",
+  "private":true,
+  "main":"index.js",
   "engines":{"node":"20.x"},
-  "scripts":{"start":"node index.js","check":"node scripts/check.js"},
+  "scripts":{"start":"node index.js","check":"node scripts/check.js && node scripts/test.js","test":"node scripts/test.js"},
   "dependencies":{"discord.js":"^14.28.1","dotenv":"^16.4.7","express":"^4.21.2"}
 }
