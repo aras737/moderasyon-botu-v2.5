@@ -20,7 +20,11 @@ client.on('guildMemberAdd',m=>require('./events/member').join(m,client).catch(co
 client.on('guildMemberRemove',m=>require('./events/member').leave(m,client).catch(console.error));
 client.on('voiceStateUpdate',(a,b)=>require('./events/voice').update(a,b,client).catch(console.error));
 client.on('guildAuditLogEntryCreate',(entry,guild)=>require('./events/guard').audit(entry,guild,client).catch(console.error));
-client.on('guildBanAdd',ban=>require('./events/logs').ban(ban,client));\nclient.on('guildMemberUpdate',(oldM,newM)=>require('./events/logs').member(oldM,newM,client));\nclient.on('messageDelete',message=>require('./events/logs').message(message,client));\nclient.on('channelCreate',channel=>require('./events/logs').channel(channel,client,'Kanal oluşturuldu'));\nclient.on('channelDelete',channel=>require('./events/logs').channel(channel,client,'Kanal silindi'));
+client.on('guildBanAdd',ban=>require('./events/logs').ban(ban,client));
+client.on('guildMemberUpdate',(oldM,newM)=>require('./events/logs').member(oldM,newM,client));
+client.on('messageDelete',message=>require('./events/logs').message(message,client));
+client.on('channelCreate',channel=>require('./events/logs').channel(channel,client,'Kanal oluşturuldu'));
+client.on('channelDelete',channel=>require('./events/logs').channel(channel,client,'Kanal silindi'));
 client.on('guildCreate',g=>console.log('[MARVEX] Sunucuya eklendi:',g.name));
 client.on('error',e=>console.error('[Discord]',e));process.on('unhandledRejection',e=>console.error('[MARVEX] Promise:',e));
 let closing=false;async function shutdown(sig){if(closing)return;closing=true;console.log('[MARVEX] Kapanıyor:',sig);try{await storage.flush();}catch(e){console.error(e);}server.close(()=>{client.destroy();process.exit(0);});setTimeout(()=>process.exit(1),10000).unref();}
