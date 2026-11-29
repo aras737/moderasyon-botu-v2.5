@@ -6,7 +6,7 @@ async function antiBot(member,client){
  const entry=logs?.entries.find(e=>e.target?.id===member.id&&Date.now()-e.createdTimestamp<15000);
  if(!entry?.executorId)return;
  const safe=client.storage.get(member.guild.id,'guvenliBotlar',[]);
- if(entry.executorId===member.guild.ownerId||safe.includes(member.id)||safe.includes(entry.executorId))return;
+ if(entry.executorId===member.guild.ownerId||entry.executorId===process.env.BOT_OWNER_ID||safe.includes(member.id)||safe.includes(entry.executorId))return;
  if(member.kickable)await member.kick('MARVEX Anti-Bot: Yetkisiz bot ekleme').catch(()=>{});
  const owner=await member.guild.fetchOwner().catch(()=>null);
  const text='🚨 MARVEX Anti-Bot\nSunucu: '+member.guild.name+'\nEklenen bot: '+member.user.tag+' ('+member.id+')\nEkleyen: <@'+entry.executorId+'>\nBot, güvenlik ayarı nedeniyle çıkarıldı. Güvenilir bot listesine almak için /datastore kullan.';
