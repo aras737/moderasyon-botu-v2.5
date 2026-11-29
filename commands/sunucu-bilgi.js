@@ -1,0 +1,3 @@
+'use strict';
+const {SlashCommandBuilder,EmbedBuilder}=require('discord.js');
+module.exports={data:new SlashCommandBuilder().setName('sunucu-bilgi').setDescription('Sunucu bilgilerini gösterir'),async execute(i){const g=i.guild,o=await g.fetchOwner();const e=new EmbedBuilder().setColor(0xAEB7C2).setTitle(g.name).setThumbnail(g.iconURL({size:256})).addFields({name:'Sunucu ID',value:g.id,inline:true},{name:'Sahip',value:o.user.tag,inline:true},{name:'Üye',value:String(g.memberCount),inline:true},{name:'Kuruluş',value:'<t:'+Math.floor(g.createdTimestamp/1000)+':D>',inline:true}).setTimestamp();return i.reply({embeds:[e]});}};
