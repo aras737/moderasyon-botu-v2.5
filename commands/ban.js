@@ -1,0 +1,5 @@
+'use strict';
+const {SlashCommandBuilder,PermissionFlagsBits}=require('discord.js');const {moderate}=require('../utils/permissions');
+module.exports={data:new SlashCommandBuilder().setName('ban').setDescription('Üyeyi sunucudan yasaklar').setDefaultMemberPermissions(PermissionFlagsBits.BanMembers).addUserOption(o=>o.setName('uye').setDescription('Yasaklanacak üye').setRequired(true)).addStringOption(o=>o.setName('sebep').setDescription('İşlem sebebi').setMaxLength(400)),
+async execute(i){const u=i.options.getUser('uye',true),m=await i.guild.members.fetch(u.id).catch(()=>null);if(!m)return i.reply({content:'Üye sunucuda bulunamadı.',ephemeral:true});const p=moderate(i,m);if(!p.ok)return i.reply({content:p.reason,ephemeral:true});const reason=i.options.getString('sebep')||'Sebep belirtilmedi';await m.ban({reason:reason+' | Yetkili: '+i.user.tag});const c=await i.client.storage.addCase(i.guildId,{type:'BAN',targetId:u.id,moderatorId:i.user.id,reason});return i.reply('🔨 '+u.tag+' yasaklandı. Kayıt #'+c.id);}
+};
