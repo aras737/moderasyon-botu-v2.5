@@ -1,0 +1,36 @@
+{
+  "name": "marvex-bot",
+  "version": "1.0.0",
+  "description": "MARVEX Discord Moderasyon ve Guvenlik Botu",
+  "main": "index.js",
+  "engines": {
+    "node": "20.x"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "check": "node --check index.js && node --check utils/db.js && node --check utils/embeds.js && node --check utils/guvenlik.js && node --check utils/owner-notice.js && node --check services/storage.js && node --check services/datastore-events.js && node --check services/sunucuYedek.js && node --check events/antibot.js && node --check events/gelismislog.js && node --check events/girisCikis.js && node --check events/korumasistemleri.js && node --check commands/ping.js && node --check commands/ban.js && node --check commands/kick.js && node --check commands/mute.js && node --check commands/unmute.js && node --check commands/sil.js && node --check commands/banlist.js && node --check commands/koruma.js && node --check commands/log.js && node --check commands/giris-cikis.js && node --check commands/destek.js && node --check commands/ses-paneli.js && node --check commands/duyuru.js && node --check commands/sunucu-bilgi.js && node --check commands/kullanici-bilgi.js && node --check commands/datastore.js && node scripts/validate-commands.js && node scripts/test-storage.js && node scripts/smoke-require.js",
+    "test:storage": "node scripts/test-storage.js"
+  },
+  "keywords": [
+    "discord",
+    "discordjs",
+    "moderation",
+    "security",
+    "marvex"
+  ],
+  "author": "MARVEX",
+  "license": "ISC",
+  "dependencies": {
+    "discord.js": "14.28.1",
+    "dotenv": "^16.4.5",
+    "express": "4.22.3"
+  },
+  "overrides": {
+    "body-parser": "1.20.9",
+    "path-to-regexp": "0.1.13",
+    "proxy-addr": "2.0.8",
+    "qs": "6.16.1",
+    "undici": "6.29.1",
+    "ws": "8.23.0"
+  }
+}

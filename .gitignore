@@ -1,0 +1,21 @@
+# Bağımlılıklar
+node_modules/
+
+# Ortam değişkenleri (gizli anahtarlar ASLA commit edilmez)
+.env
+.env.*
+!.env.example
+
+# Çalışma zamanı verisi
+data/
+*.json.tmp
+
+# Loglar
+*.log
+npm-debug.log*
+
+# İşletim sistemi / editör kalıntıları
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
