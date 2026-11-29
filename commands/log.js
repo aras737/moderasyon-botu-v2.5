@@ -28,7 +28,7 @@ module.exports = {
             .setDescription('Ses kanalı hareketlerini açar/kapatır.')
             .addBooleanOption(option => option
                 .setName('acik')
-                .setDescription('Ses logu açık mi?')
+                .setDescription('Ses logu açık mı?')
                 .setRequired(true))),
 
     requiredPerms: [PermissionFlagsBits.Administrator],
