@@ -1,0 +1,4 @@
+'use strict';
+const {SlashCommandBuilder,EmbedBuilder}=require('discord.js');
+const {reply,COLORS}=require('../utils/brand');
+module.exports={data:new SlashCommandBuilder().setName('liderlik').setDescription('Sunucunun XP sıralamasını gösterir'),async execute(i){const data=i.client.storage.get(i.guildId,'xpData',{}),rows=Object.entries(data).sort((a,b)=>(b[1].total||0)-(a[1].total||0)).slice(0,10);if(!rows.length)return reply(i,'Henüz seviye sıralaması oluşmadı.');const e=new EmbedBuilder().setColor(COLORS.info).setTitle('🏆 MARVEX • Seviye liderliği').setDescription(rows.map(([id,row],index)=>(index===0?'🥇':index===1?'🥈':index===2?'🥉':'**'+(index+1)+'.**')+' <@'+id+'> — Seviye **'+row.level+'** • '+row.total+' XP').join('\n')).setFooter({text:'İlk 10 kullanıcı'}).setTimestamp();return reply(i,{embeds:[e]});}};
