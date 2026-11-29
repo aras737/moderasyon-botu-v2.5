@@ -1,94 +1,51 @@
 # MARVEX — Discord Moderasyon ve Güvenlik Botu
 
-MARVEX; Anti-Raid / Anti-Nuke koruması, Anti-Bot savunması, otomatik sunucu
-yedeği, gelişmiş log, giriş/çıkış, destek talebi (ticket), geçici ses odaları
-ve eksiksiz moderasyon komutları sunan Discord.js v14 botudur.
+MARVEX, Discord.js v14 ve Node.js 20 tabanlı Türkçe moderasyon botudur. Geliştirme ayrı `marvex-rebuild` dalında yürütülür.
 
 ## Kurulum
-
 ```bash
-cp .env.example .env   # TOKEN ve BOT_OWNER_ID değerlerini doldur
-npm ci
-npm run check          # sözdizimi + statik + storage testleri
+cp .env.example .env
+npm install
+npm run check
 npm start
 ```
 
-Gerekli Node.js sürümü: **20.x**
-
-## Ortam Değişkenleri
-
-| Değişken | Zorunlu | Açıklama |
+## Ortam değişkenleri
+| Değişken | Gerekli | Açıklama |
 |---|---|---|
-| `TOKEN` | ✅ | Discord bot token'ı |
-| `BOT_OWNER_ID` | önerilir | Açılış bildirimi ve Guard müdahale raporlarının DM ile gittiği hesap |
-| `DATA_DIR` | opsiyonel | Kalıcı veri dizini (Render'da Persistent Disk bağlıysa `/var/data`) |
-| `PORT` | opsiyonel | Sağlık sunucusu portu (Render otomatik sağlar) |
+| TOKEN | Evet | Discord bot token'ı |
+| BOT_OWNER_ID | Önerilir | Anti-Bot / Guard bildirimlerinin gönderileceği bot sahibi |
+| PORT | Hayır | Sağlık sunucusu portu (varsayılan 3000) |
+| DATA_DIR | Hayır | JSON veri dizini (varsayılan ./data) |
 
-## Güvenlik Sistemleri
+## İlk sürümde bulunan komutlar
+- `/ping`, `/sunucu-bilgi`, `/kullanici-bilgi`
+- `/ban`, `/banlist`, `/kick`, `/mute`, `/unmute`, `/sil`
+- `/koruma ac|kapat|durum|yedek-al|geri-yukle`
+- `/antibot ac|kapat|durum|guvenli-ekle|guvenli-sil`
+- `/log kanal|durum|kapat`
+- `/giris-cikis kanal|durum|kapat`
+- `/destek kur|kapat`
+- `/ses-paneli kur|durum|kapat`
+- `/duyuru`, `/datastore liste|sil`
 
-### Anti-Raid / Anti-Nuke (Guard) — `events/korumasistemleri.js` 🔒
-**KORUMALI DOSYA** — içerik birebir korunur, izinsiz değiştirilemez.
-- Denetim kaydı (audit log gateway) tabanlı izleme: kanal/rol oluşturma-silme-düzenleme,
-  ban, kick, webhook, emoji/çıkartma silme, toplu mesaj silme, otomatik moderasyon kuralları…
-- **1 saniyede 5 korumalı işlem** eşiği aşıldığında: saldırganı uzaklaştırır (ban → kick),
-  son güvenli yedekten sunucuyu geri yükler, saldırı artığı kanal/rolleri temizler.
-- Guard açık sunucularda 60 saniyede bir otomatik yedek alır.
-- Sunucu sahibine ve `BOT_OWNER_ID` hesabına DM raporu + log kanalına yönetici etiketli bildirim.
-- `/koruma ac` ile aktifleşir. Bot rolünü yönetici rollerin **üzerine** taşımayı unutma.
+## Güvenlik
+- Ban/kick/mute/unmute işlemlerinde yetki ve rol hiyerarşisi kontrol edilir.
+- Guard; audit-log tabanlı kanal/rol/webhook/ban/kick vb. işlemleri izler. 1 saniyede aynı yetkiliden 5 korumalı işlem algılanırsa yasaklama dener ve bildirim gönderir.
+- Guard açıldığında ilk yedek alınır; açık kaldığı sürece 60 saniyede bir yapı yedeği yenilenir.
+- `/koruma geri-yukle` son yedekten eksik rol ve kanalları geri kurmayı dener. Mevcut kaynakları silmez; kurtarma sonuçları komut yanıtında raporlanır.
+- Anti-Bot, etkinleştirildiğinde yetkisiz bot ekleme denetimi yapar; audit kaydı doğrulanamazsa işlem uygulamaz.
+- Ticket ve geçici ses odası işlemleri kullanıcı bazında kontrol edilir.
+- JSON yazımları kuyruklu ve atomiktir. Render Free dosya sistemi kalıcı değildir; kalıcı veri için Persistent Disk gerekir.
 
-### Sunucu Yedekleme — `services/sunucuYedek.js` 🔒
-**KORUMALI DOSYA** — içerik birebir korunur, izinsiz değiştirilemez.
-- Rolleri, kanalları, izinleri, kategori ilişkilerini, forum etiketlerini yedekler.
-- Geri yükleme: eksikleri yeniden oluşturur, mevcutları düzeltir, sıraları korur,
-  2 saat içinde alınmış yedeklerde saldırı artıklarını temizler.
+## Discord Developer Portal
+Bot için Server Members Intent etkin olmalıdır (giriş/çıkış ve bot ekleme kontrolleri). Gerekli bot izinleri: View Audit Log, Manage Roles, Manage Channels, Manage Webhooks, Ban Members, Kick Members, Moderate Members, Manage Messages, Send Messages, Embed Links, Read Message History, Connect ve Move Members. Bot rolünü yöneteceği rollerin üstüne taşı.
 
-### Anti-Bot — `events/antibot.js`
-- Sahip dışı bir yetkili bot eklediğinde bot geçici çıkarılır; sunucu sahibine
-  DM ile karar paneli gider (güvenli listeye al / reddet+yasakla).
-- Denetim kaydı doğrulanamazsa yanlış kişiye işlem yapılmaz.
+## Render
+Blueprint `render.yaml` ile Web Service kurulabilir. Build: `npm install && npm run check`; Start: `npm start`; Health: `/health`. `TOKEN` ve `BOT_OWNER_ID` değerlerini Render Environment bölümüne ekle. Free plan veriyi kalıcı saklamaz.
 
-## Komutlar
+## Test
+`npm run check` bütün JavaScript dosyalarını `node --check` ile tarar ve komut modüllerini yükleyerek slash komut adlarını doğrular. GitHub Actions aynı denetimi Node 20 üzerinde çalıştırır.
 
-| Komut | Yetki | Açıklama |
-|---|---|---|
-| `/koruma ac / kapat / durum / yedek-al` | Yönetici | Anti-Raid/Anti-Nuke sistemi |
-| `/ban` | Üyeleri Yasakla | Üye yasaklama (mesaj silme seçeneğiyle) |
-| `/banlist` | Üyeleri Yasakla | Yasaklı listesi (sayfalı) |
-| `/kick` | Üyeleri At | Üye atma |
-| `/mute` | Üyeleri Sustur | Zaman aşımı (1dk–28g) |
-| `/unmute` | Üyeleri Sustur | Susturma kaldırma |
-| `/sil` | Mesajları Yönet | Toplu mesaj silme (2–100) |
-| `/log kanal / durum / kapat / ses` | Yönetici | Gelişmiş log sistemi |
-| `/giris-cikis kanal / kapat / durum` | Yönetici | Giriş/çıkış mesajları |
-| `/destek kur / ekle` | Yönetici | Ticket sistemi |
-| `/ses-paneli kur / kapat / durum` | Yönetici | Geçici ses odaları |
-| `/duyuru` | Sunucuyu Yönet | Embed duyuru |
-| `/sunucu-bilgi`, `/kullanici-bilgi` | — | Bilgi komutları |
-| `/datastore liste / sil` | Yönetici | Veri ayarları yönetimi |
-| `/ping` | — | Gecikme/durum |
-
-## Render'a Dağıtım
-
-1. Bu depoyu GitHub'a push et (main dalı).
-2. Render'da **New → Web Service** → depoyu bağla. `render.yaml` hazır yapılandırmayı sağlar.
-3. Ortam değişkenlerini ekle: `TOKEN`, `BOT_OWNER_ID` (ve ücretli disk varsa `DATA_DIR=/var/data`).
-4. Build: `npm ci && npm run check` — Start: `npm start` — Health check: `/health`.
-
-> ⚠️ Render **free** planda dosya sistemi kalıcı değildir; yeniden deploy/restart/uyku sonrası
-> `data/storage.json` sıfırlanabilir (ayarlar + Guard kurtarma yedeği dahil). Kalıcılık için
-> ücretli plana **Persistent Disk** ekleyip `DATA_DIR=/var/data` ayarla.
-
-## Veri Modeli
-
-Tüm veri `data/storage.json` içinde (veya `DATA_DIR`):
-- **Ayarlar** (`utils/db` arayüzü): `guardAktif`, `guardYedekBloke`, `guvenliBotlar`,
-  `logKanal`, `sesLog`, `girisCikisKanal`, `destekKanal`, `destekKategori`, `sesPanelKanal`, …
-- **Sunucu verisi**: destek talebi kayıtları, geçici ses odası eşlemeleri.
-- Yazmalar kuyruklu ve atomik (`.tmp` + `rename`); kapanışta `flushQueuedLogs()` zorlanır.
-
-## Geliştirme Akışı
-
-- Kod değişiklikleri `develop` dalında yapılır; `npm run check` ve CI (GitHub Actions)
-  başarılı olmadan `main`'e birleştirilmez.
-- `events/korumasistemleri.js` ve `services/sunucuYedek.js` **korumalıdır**; yalnızca
-  depo sahibinin açık yazılı izniyle değiştirilebilir.
+## Güvenlik notu
+Guard, sunucu yıkımına karşı ek bir savunma katmanıdır; mutlak koruma garantisi vermez. Bot rol sırası, audit-log erişimi, Discord API limitleri ve sunucu izinleri sonucu etkiler. İlk sürüm kurtarma sırasında saldırı artığı kaynakları otomatik silmez.
