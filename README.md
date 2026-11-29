@@ -20,7 +20,7 @@ npm start
 
 ## İlk sürümde bulunan komutlar
 - `/ping`, `/sunucu-bilgi`, `/kullanici-bilgi`
-- `/ban`, `/banlist`, `/kick`, `/mute`, `/unmute`, `/sil`
+- `/ban`, `/banlist`, `/kick`, `/mute`, `/unmute`, `/sil`, `/uyar`, `/uyarilar`, `/uyari-sil`
 - `/koruma ac|kapat|durum|yedek-al|geri-yukle`
 - `/antibot ac|kapat|durum|guvenli-ekle|guvenli-sil`
 - `/log kanal|durum|kapat`
@@ -35,7 +35,7 @@ npm start
 - Guard açıldığında ilk yedek alınır; açık kaldığı sürece 60 saniyede bir yapı yedeği yenilenir.
 - `/koruma geri-yukle` son yedekten eksik rol ve kanalları geri kurmayı dener. Mevcut kaynakları silmez; kurtarma sonuçları komut yanıtında raporlanır.
 - Anti-Bot, etkinleştirildiğinde yetkisiz bot ekleme denetimi yapar; audit kaydı doğrulanamazsa işlem uygulamaz.
-- Ticket ve geçici ses odası işlemleri kullanıcı bazında kontrol edilir.
+- Ticket sistemi destek rolüyle sınırlandırılabilir; kullanıcı kendi ticketını kapatabilir. Geçici ses odaları boş kalınca temizlenir.
 - JSON yazımları kuyruklu ve atomiktir. Render Free dosya sistemi kalıcı değildir; kalıcı veri için Persistent Disk gerekir.
 
 ## Discord Developer Portal
