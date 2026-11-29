@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: marvex
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run check
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: TOKEN
+        sync: false
+      - key: BOT_OWNER_ID
+        sync: false
+      - key: DATA_DIR
+        value: ./data
