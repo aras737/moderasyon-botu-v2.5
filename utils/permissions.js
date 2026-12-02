@@ -1,7 +1,8 @@
 'use strict';
 const {PermissionFlagsBits}=require('discord.js');
-function moderate(i,target,action='moderate'){
- const actor=i.member,bot=i.guild?.members?.me;
+async function moderate(i,target,action='moderate'){
+ const actor=i.member?.roles?.highest?i.member:await i.guild?.members?.fetch(i.user.id).catch(()=>null);
+ const bot=i.guild?.members?.me||await i.guild?.members?.fetchMe().catch(()=>null);
  if(!actor||!bot||!target)return{ok:false,reason:'Üye veya bot yetkileri alınamadı.'};
  const required={ban:PermissionFlagsBits.BanMembers,kick:PermissionFlagsBits.KickMembers,mute:PermissionFlagsBits.ModerateMembers,warn:PermissionFlagsBits.ModerateMembers,moderate:PermissionFlagsBits.ModerateMembers}[action]||PermissionFlagsBits.ModerateMembers;
  if(!i.memberPermissions?.has(required)&&i.user.id!==i.guild.ownerId)return{ok:false,reason:'Bu işlem için gerekli Discord yetkin bulunmuyor.'};
