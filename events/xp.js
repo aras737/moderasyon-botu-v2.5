@@ -1,4 +1,5 @@
 'use strict';
+const {emoji}=require('../utils/brand');
 const cooldowns=new Map();
 function needed(level){return 100+(level*level*35);}
 async function handle(message,client){
@@ -12,6 +13,6 @@ async function handle(message,client){
  let leveled=false;
  while(row.xp>=needed(row.level)){row.xp-=needed(row.level);row.level++;leveled=true;}
  all[message.author.id]=row;await client.storage.set(message.guild.id,'xpData',all);
- if(leveled&&client.storage.get(message.guild.id,'levelNotice',true))await message.channel.send({content:'🎉 <@'+message.author.id+'> seviye atladı! Yeni seviyen: **'+row.level+'**',allowedMentions:{users:[message.author.id]}}).catch(()=>{});
+ if(leveled&&client.storage.get(message.guild.id,'levelNotice',true))await message.channel.send({content:emoji(client,'cevrimici','🎉')+' <@'+message.author.id+'> seviye atladı! Yeni seviyen: **'+row.level+'**',allowedMentions:{users:[message.author.id]}}).catch(()=>{});
 }
 module.exports={handle,needed};
