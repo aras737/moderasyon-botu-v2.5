@@ -21,12 +21,20 @@ function checksum(snapshot) {
   const body = JSON.stringify({ guildId: snapshot.guildId, roles: snapshot.roles, channels: snapshot.channels });
   return crypto.createHash('sha256').update(body).digest('hex');
 }
+function snapshotMac(snapshot) {
+  const secret = process.env.MARVEX_BACKUP_SECRET;
+  if (!secret) return null;
+  const body = JSON.stringify({ guildId: snapshot.guildId, roles: snapshot.roles, channels: snapshot.channels });
+  return crypto.createHmac('sha256', secret).update(body).digest('hex');
+}
 function verifySnapshot(snapshot, guildId) {
   if (!snapshot || typeof snapshot !== 'object') return { ok: false, reason: 'Yedek bulunamadı.' };
   if (snapshot.guildId !== guildId) return { ok: false, reason: 'Yedek bu sunucuya ait değil. Yanlış sunucu yedeği uygulanmadı.' };
   if (!Array.isArray(snapshot.roles) || !Array.isArray(snapshot.channels)) return { ok: false, reason: 'Yedek biçimi bozuk.' };
   if (snapshot.trusted === false) return { ok: false, reason: 'Bu yedek şüpheli küçülme nedeniyle karantinada. Geri yüklenmedi.' };
   if (!snapshot.checksum || snapshot.checksum !== checksum(snapshot)) return { ok: false, reason: 'Yedek bütünlüğü doğrulanamadı. Değiştirilmiş yedek uygulanmadı.' };
+  const expectedMac = snapshotMac(snapshot);
+  if (expectedMac && snapshot.mac !== expectedMac) return { ok: false, reason: 'Yedek imzası doğrulanamadı. MARVEX_BACKUP_SECRET değişmiş olabilir; yedek uygulanmadı.' };
   if (!Number.isFinite(snapshot.createdAt) || Date.now() - snapshot.createdAt > MAX_AGE_MS) return { ok: false, reason: 'Yedek 7 günden eski; otomatik kurtarma güvenlik için durduruldu.' };
   return { ok: true };
 }
@@ -108,6 +116,8 @@ async function create(guild, options = {}) {
     channels: [...channels.values()].filter(Boolean).map(mapChannel).sort((a, b) => a.id.localeCompare(b.id))
   };
   snapshot.checksum = checksum(snapshot);
+  const mac = snapshotMac(snapshot);
+  if (mac) snapshot.mac = mac;
   const previous = storage.get(guild.id, 'latestBackup', null);
   if (source === 'auto' && previous && verifySnapshot(previous, guild.id).ok && isShrink(previous, snapshot)) {
     snapshot.trusted = false;
@@ -198,4 +208,4 @@ async function applyChannel(guild, current, channel, roleMap, categoryMap, repor
     if (channel.type === ChannelType.GuildCategory && found) categoryMap.set(channel.id, found.id);
   } catch (error) { report.errors.push('Kanal ' + channel.name + ': ' + error.message); }
 }
-module.exports = { create, restore, overwritePayload, verifySnapshot, checksum, isShrink, issueConfirmation, listRestorable, latestTrusted, freeze };
+module.exports = { create, restore, overwritePayload, verifySnapshot, checksum, snapshotMac, isShrink, issueConfirmation, listRestorable, latestTrusted, freeze };

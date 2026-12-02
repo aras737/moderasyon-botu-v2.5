@@ -134,7 +134,10 @@ async function updateCase(id, caseId, changes) {
   await touch(id);
   return row;
 }
-async function flush() { await queue; await schedule(); }
+async function flush() {
+  await queue.catch(() => {});
+  await schedule().catch(error => console.error('[MARVEX] Flush yazması başarısız:', error.message));
+}
 function getPersistence() { return { backend, durable: Boolean(durable) }; }
 function sslConfig(url) {
   if (process.env.DATABASE_SSL === 'disable' || /localhost|127\.0\.0\.1/.test(url)) return false;

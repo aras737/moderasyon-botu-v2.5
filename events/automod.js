@@ -8,7 +8,7 @@ const WINDOW_MS = 8000;
 const SPAM_LIMIT = 5;
 const DUPLICATE_LIMIT = 3;
 const ACTION_COOLDOWN_MS = 30000;
-const TLDS = new Set('com net org gg io xyz ru tk ml ga cf app dev me co us uk de fr tr info biz cc ly gl link gift shop site online store pro live fun top click pw su to in it es nl be pl br tv ai sh im vc ws nu cx la ph pe id kr jp cn au ca eu se no fi dk cz sk hu ro bg ua ir sa ae il gr pt at ch ie nz mx ar cl za ng'.split(' '));
+const TLDS = new Set('com net org gg io xyz ru tk ml ga cf app dev me co us uk de fr tr info biz cc ly gl link gift shop site online store pro live fun top click pw su to in it es nl be pl br tv ai sh im vc ws nu cx la ph pe id kr jp cn au ca eu se no fi dk cz sk hu ro bg ua ir sa ae il gr pt at ch ie nz mx ar cl za ng zip mov cam'.split(' '));
 const HOMO = { 'а':'a','е':'e','о':'o','р':'p','с':'c','у':'y','х':'x','і':'i','ѕ':'s','ɡ':'g','ᴅ':'d','ｌ':'l','０':'0','１':'1','２':'2','３':'3','４':'4','５':'5','６':'6','７':'7','８':'8','９':'9' };
 
 function flags(config = {}) {
@@ -39,6 +39,7 @@ function hasInvite(text) {
 function hasLink(text) {
   if (/(?:https?|ftp):\/\/[^\s<]+/i.test(text) || /(?:^|[\s(<])www\.[^\s<]+/i.test(text)) return true;
   if (/(?:^|[\s(<])(?:\d{1,3}\.){3}\d{1,3}(?::\d{2,5})?(?:[/?#][^\s<]*)?/i.test(text)) return true;
+  if (/(?:^|[\s(<])xn--[a-z0-9-]{1,59}\.[a-z]{2,}/i.test(text)) return true;
   const match = text.match(/(?:^|[\s(<])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,}))(?::\d{2,5})?(?:[/?#][^\s<]*)?/i);
   return Boolean(match && TLDS.has(match[2].toLowerCase()));
 }

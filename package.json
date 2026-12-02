@@ -6,8 +6,8 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node index.js",
-    "check": "node scripts/check.js && node scripts/test.js && node scripts/security-test.js && node scripts/embed-design-test.js",
-    "test": "node scripts/test.js && node scripts/security-test.js"
+    "check": "node scripts/check.js && node scripts/test.js && node scripts/security-test.js && node scripts/embed-design-test.js && node scripts/adversarial-test.js",
+    "test": "node scripts/test.js && node scripts/security-test.js && node scripts/adversarial-test.js"
   },
   "dependencies": {
     "discord.js": "^14.28.1",

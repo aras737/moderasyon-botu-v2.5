@@ -96,9 +96,7 @@ async function handle(i, client) {
   const key = parts[2];
   if (!i.guild || gid !== i.guildId) return i.reply({ content: 'Bu panel başka bir sunucuya ait.', ephemeral: true });
   if (!isAdmin(i)) return i.reply({ content: 'Bu paneli yalnızca sunucu yöneticileri kullanabilir.', ephemeral: true });
-  const ownerOnly = ['panel-toggle', 'panel-safe-add', 'panel-safe-remove', 'panel-safe-role-toggle'].includes(kind) || (kind === 'panel-backup' && key === 'restore') || kind === 'panel-backup-pick' || kind === 'panel-backup-confirm';
-  if (ownerOnly && kind === 'panel-toggle' && key === 'welcomeDM') { /* welcome toggle is admin */ }
-  else if ((kind === 'panel-toggle' && key !== 'welcomeDM') || ['panel-safe-add', 'panel-safe-remove', 'panel-safe-role-toggle', 'panel-backup-pick', 'panel-backup-confirm'].includes(kind) || (kind === 'panel-backup' && key === 'restore')) {
+  if ((kind === 'panel-toggle' && key !== 'welcomeDM') || ['panel-safe-add', 'panel-safe-remove', 'panel-safe-role-toggle', 'panel-backup-pick', 'panel-backup-confirm'].includes(kind) || (kind === 'panel-backup' && key === 'restore')) {
     if (!isOwner(i)) return i.reply({ content: 'Guard, güvenli liste ve geri yükleme yalnızca sunucu sahibine açıktır.', ephemeral: true });
   }
   if (kind === 'panel-nav') {

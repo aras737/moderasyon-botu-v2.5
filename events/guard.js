@@ -142,8 +142,23 @@ async function audit(entry, guild, client) {
     }
   }
   const now = Date.now();
+  if (entry.id && seenEntries.has(entry.id)) return;
+  if (entry.id) {
+    seenEntries.set(entry.id, now);
+    if (seenEntries.size > 2000) for (const [id, timestamp] of seenEntries) if (now - timestamp > 60000) seenEntries.delete(id);
+  }
+  if (windows.size > 5000) for (const [key, times] of windows) if (!times.length || now - times[times.length - 1] > 60000) windows.delete(key);
+  if (cooldowns.size > 5000) for (const [key, until] of cooldowns) if (until <= now) cooldowns.delete(key);
+  const rule = analysis.immediate ? { ...analysis.rule, limit: 1 } : analysis.rule;
+  const key = [guild.id, entry.executorId, entry.action, analysis.immediate ? 'now' : 'burst'].join(':');
+  const result = evaluateBurst(windows.get(key) || [], now, rule);
+  windows.set(key, result.times);
   const trusted = await isTrusted(guild, client, entry.executorId);
   if (trusted) {
+    const times = windows.get(key) || [];
+    const index = times.lastIndexOf(now);
+    if (index >= 0) times.splice(index, 1);
+    if (!times.length) windows.delete(key);
     if (!analysis.immediate) return;
     const alertKey = guild.id + ':' + entry.executorId;
     if ((trustedAlerts.get(alertKey) || 0) > now) return;
@@ -152,18 +167,7 @@ async function audit(entry, guild, client) {
     await notify(guild, client, '⚠️ **MARVEX GUARD • Güvenli hesap kritik yetki değiştirdi**\nSunucu: ' + guild.name + '\nYetkili: <@' + entry.executorId + '>\nİşlem: ' + analysis.rule.label + '\nCeza uygulanmadı. Bu hesap ele geçirildiyse güvenli listeden çıkar.');
     return;
   }
-  if (windows.size > 5000) for (const [key, times] of windows) if (!times.length || now - times[times.length - 1] > 60000) windows.delete(key);
-  if (cooldowns.size > 5000) for (const [key, until] of cooldowns) if (until <= now) cooldowns.delete(key);
-  if (entry.id && seenEntries.has(entry.id)) return;
-  if (entry.id) {
-    seenEntries.set(entry.id, now);
-    if (seenEntries.size > 2000) for (const [id, timestamp] of seenEntries) if (now - timestamp > 60000) seenEntries.delete(id);
-  }
-  const rule = analysis.immediate ? { ...analysis.rule, limit: 1 } : analysis.rule;
-  const key = [guild.id, entry.executorId, entry.action, analysis.immediate ? 'now' : 'burst'].join(':');
   if ((cooldowns.get(key) || 0) > now) return;
-  const result = evaluateBurst(windows.get(key) || [], now, rule);
-  windows.set(key, result.times);
   if (!result.triggered) return;
   windows.delete(key);
   cooldowns.set(key, now + 60000);

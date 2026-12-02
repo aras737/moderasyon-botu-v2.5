@@ -32,3 +32,5 @@ Message Content ve Server Members intentleri açık olmalıdır. Bot rolü yöne
 
 ## Güvenlik
 Anti-Nuke renk veya konu değişimini saldırı saymaz. Yönetici yetkisi verme ve bot ekleme rolleri alır; toplu kanal veya rol silme yasaklar. Anti-Raid yalnızca uyarır, toplu atmaz. Yedek geri yüklemesi sunucu sahibi, tek kullanımlık onay, sağlama ve sunucu kimliği olmadan çalışmaz. Küçülen otomatik yedek karantinaya alınır ve önceki güvenli yedeğin üzerine yazılmaz. Saldırı sırasında otomatik yedek 30 dakika donar.
+
+AutoMod, `.zip`, `.mov` ve `.cam` takma üst alan adlarını ve punycode (`xn--`) homoglif alan adlarını bağlantı sayar. Yedek dosyasına yazabilen bir saldırganı da engellemek için `MARVEX_BACKUP_SECRET` tanımlayabilirsin; tanımlıyken yedekler HMAC-SHA256 ile imzalanır ve imzasız veya imzası bozuk yedek geri yüklenmez. Secret'ı değiştirirsen eski yedekler imza eşleşmez.
