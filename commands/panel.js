@@ -102,4 +102,4 @@ async function handle(i,client) {
  }
  return i.reply({content:'Panel işlemi tanınmadı.',ephemeral:true});
 }
-module.exports={data:new SlashCommandBuilder().setName('panel').setDescription('MARVEX sunucu yönetim merkezini açar').setDefaultMemberPermissions(PermissionFlagsBits.Administrator),async execute(i,client){return reply(i,buildPanel(client,i.guild,'home'));},buildPanel,handle};
+module.exports={data:new SlashCommandBuilder().setName('panel').setDescription('MARVEX sunucu yönetim merkezini açar').setDefaultMemberPermissions(PermissionFlagsBits.Administrator),async execute(i,client){if(!i.memberPermissions?.has(PermissionFlagsBits.Administrator)&&i.user.id!==i.guild.ownerId)return reply(i,'Yönetim paneli yalnızca sunucu yöneticilerine açıktır.');return reply(i,buildPanel(client,i.guild,'home'));},buildPanel,handle};
