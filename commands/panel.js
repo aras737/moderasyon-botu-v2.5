@@ -37,7 +37,9 @@ function buildPanel(client,guild,page='home') {
    {name:'Güvenli yetkililer',value:String(Array.isArray(safe)?safe.length:0)+' kullanıcı\n'+String(Array.isArray(safeRoles)?safeRoles.length:0)+' güvenli rol',inline:true});
   rows.push(new ActionRowBuilder().addComponents(toggle('panel-toggle:'+guild.id+':guardAktif','Guard / Anti-Nuke: '+(cfg.guardAktif?'Açık':'Kapalı'),Boolean(cfg.guardAktif),client,'koruma1'),toggle('panel-toggle:'+guild.id+':antiBotAktif','Anti-Bot: '+(cfg.antiBotAktif?'Açık':'Kapalı'),Boolean(cfg.antiBotAktif),client,'koruma1')));
   rows.push(new ActionRowBuilder().addComponents(new UserSelectMenuBuilder().setCustomId('panel-safe-add:'+guild.id).setPlaceholder('Güvenli yetkili ekle')));
-  rows.push(new ActionRowBuilder().addComponents(new UserSelectMenuBuilder().setCustomId('panel-safe-remove:'+guild.id).setPlaceholder('Güvenli yetkiliyi kaldır')));\n  rows.push(new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId('panel-safe-role-add:'+guild.id).setPlaceholder('Güvenli rol ekle')));\n  rows.push(new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId('panel-safe-role-remove:'+guild.id).setPlaceholder('Güvenli rolü kaldır')));
+  rows.push(new ActionRowBuilder().addComponents(new UserSelectMenuBuilder().setCustomId('panel-safe-remove:'+guild.id).setPlaceholder('Güvenli yetkiliyi kaldır')));
+  rows.push(new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId('panel-safe-role-add:'+guild.id).setPlaceholder('Güvenli rol ekle')));
+  rows.push(new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId('panel-safe-role-remove:'+guild.id).setPlaceholder('Güvenli rolü kaldır')));
   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('panel-backup:'+guild.id+':create').setLabel('Sunucu yedeği al').setEmoji(emoji(client,'kagit','📦')).setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId('panel-backup:'+guild.id+':restore').setLabel('Son yedeği geri yükle').setEmoji(emoji(client,'taklit','♻️')).setStyle(ButtonStyle.Danger)));
  } else if(page==='automod') {
   e.setTitle('Otomatik moderasyon').setDescription('Spam ve aşırı büyük harf filtrelerini yönet. Bağlantı ve Discord daveti engeli güvenlik gereği daima açıktır.').addFields(
@@ -87,7 +89,11 @@ async function handle(i,client) {
   if(!['girisCikisKanal','logKanal','sesPanelKanal','autoRoleId'].includes(key)) return i.reply({content:'Bu ayar temizlenemez.',ephemeral:true});
   await client.storage.set(gid,key,null); return i.update(buildPanel(client,i.guild,pageFor(key)));
  }
- if(kind==='panel-safe-role-add'||kind==='panel-safe-role-remove') {\n  const list=client.storage.get(gid,'guvenliRoller',[]),id=i.values[0],role=await i.guild.roles.fetch(id).catch(()=>null);\n  if(!role||role.managed||role.id===i.guild.id||role.position>=i.guild.members.me.roles.highest.position)return i.reply({content:'Bu rol güvenli listeye eklenemez. Botun rol sırasını kontrol et.',ephemeral:true});\n  const next=kind==='panel-safe-role-add'?[...new Set([...list,id])]:list.filter(x=>x!==id);\n  await client.storage.set(gid,'guvenliRoller',next);return i.update(buildPanel(client,i.guild,'security'));\n }\n if(kind==='panel-safe-add'||kind==='panel-safe-remove') {
+ if(kind==='panel-safe-role-add'||kind==='panel-safe-role-remove') {
+  const list=client.storage.get(gid,'guvenliRoller',[]),id=i.values[0],role=await i.guild.roles.fetch(id).catch(()=>null);
+  if(!role||role.managed||role.id===i.guild.id||role.position>=i.guild.members.me.roles.highest.position)return i.reply({content:'Bu rol güvenli listeye eklenemez. Botun rol sırasını kontrol et.',ephemeral:true});\n  const next=kind==='panel-safe-role-add'?[...new Set([...list,id])]:list.filter(x=>x!==id);
+  await client.storage.set(gid,'guvenliRoller',next);return i.update(buildPanel(client,i.guild,'security'));
+ }\n if(kind==='panel-safe-add'||kind==='panel-safe-remove') {
   const list=client.storage.get(gid,'guvenliKisiler',[]),id=i.values[0];
   const next=kind==='panel-safe-add'?[...new Set([...list,id])]:list.filter(x=>x!==id);
   await client.storage.set(gid,'guvenliKisiler',next); return i.update(buildPanel(client,i.guild,'security'));
