@@ -31,11 +31,34 @@ const path = require('node:path');
     assert.equal(classifyContent('example.com/test', {}), 'İzinsiz bağlantı');
     assert.equal(classifyContent('example[.]com', {}), 'İzinsiz bağlantı');
     assert.equal(classifyContent('example dot com', {}), 'İzinsiz bağlantı');
+    assert.equal(classifyContent('h t t p s : / / example.com', {}), 'İzinsiz bağlantı');
+    assert.equal(classifyContent('discord dot gg / invitecode', {}), 'Discord sunucu daveti');
     assert.equal(classifyContent('discord.gg/test123', {}), 'Discord sunucu daveti');
     assert.equal(classifyContent('normal mesaj', { link: true, invite: true }), null);
     assert.equal(classifyContent('BU ÇOK ÖNEMLİ BİR MESAJDIR', { caps: true }), 'Aşırı büyük harf kullanımı');
     let spamRows=[]; for(let n=0;n<SPAM_LIMIT;n++) spamRows=evaluateSpam(spamRows,1000+n,'tekrar').rows;
     assert.equal(evaluateSpam(spamRows,1007,'tekrar').triggered,true);
+
+    const { moderate } = require('../utils/permissions');
+    const role = {};
+    let actorFetched = false;
+    const actor = { roles: { highest: { comparePositionTo: () => 1 } } };
+    const bot = { id: 'bot-id', permissions: { has: () => true }, roles: { highest: { comparePositionTo: () => 1 } } };
+    const target = { id: 'target-id', roles: { highest: role }, bannable: true, kickable: true, moderatable: true };
+    const interaction = {
+      user: { id: 'staff-id' }, guild: { ownerId: 'owner-id', members: {
+        me: bot,
+        fetch: async id => { actorFetched = id === 'staff-id'; return actor; }
+      } },
+      member: { roles: ['role-id'] },
+      memberPermissions: { has: () => true }
+    };
+    assert.equal((await moderate(interaction, target, 'ban')).ok, true);
+    assert.equal(actorFetched, true);
+    const hierarchyTarget = { ...target, roles: { highest: {} } };
+    const hierarchyActor = { roles: { highest: { comparePositionTo: () => 0 } } };
+    interaction.guild.members.fetch = async () => hierarchyActor;
+    assert.equal((await moderate(interaction, hierarchyTarget, 'ban')).ok, false);
 
     const { needed } = require('../events/xp');
     assert.ok(needed(1) > needed(0) && needed(5) > needed(4));
