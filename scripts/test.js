@@ -64,11 +64,18 @@ const path = require('node:path');
     assert.ok(needed(1) > needed(0) && needed(5) > needed(4));
 
     const { evaluateBurst, ACTION_RULES } = require('../events/guard');
+    const { overwritePayload } = require('../services/sunucuYedek');
+    const overwriteGuild={id:'everyone',roles:{cache:new Map([['role-new',{}]])},members:{cache:new Map([['user-1',{}]])}};
+    const mapped=overwritePayload(overwriteGuild,null,{permissionOverwrites:[{id:'role-old',type:0,allow:'8',deny:'0'},{id:'missing',type:0,allow:'0',deny:'8'},{id:'user-1',type:1,allow:'1',deny:'0'}]},new Map([['role-old','role-new'],['everyone','everyone']]));
+    assert.equal(mapped.length,2);
+    assert.equal(mapped[0].id,'role-new');
+    assert.equal(mapped[1].id,'user-1');
     const { AuditLogEvent } = require('discord.js');
     const channelDelete = ACTION_RULES.get(AuditLogEvent.ChannelDelete);
     assert.ok(channelDelete);
-    assert.equal(evaluateBurst([1000], 2000, channelDelete).triggered, true);
-    assert.equal(evaluateBurst([], 2000, channelDelete).triggered, false);
+    assert.equal(evaluateBurst([1000, 1500], 2000, channelDelete).triggered, true);
+    assert.equal(evaluateBurst([1000], 2000, channelDelete).triggered, false);
+    assert.equal(channelDelete.limit, 3);
     const roleCreate = ACTION_RULES.get(AuditLogEvent.RoleCreate);
     assert.equal(evaluateBurst([1000], 2000, roleCreate).triggered, false);
 
