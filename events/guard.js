@@ -30,13 +30,14 @@ function evaluateBurst(previous, now, rule) {
   return { times: recent, triggered: recent.length >= rule.limit };
 }
 
-function isTrusted(guild, client, executorId) {
+async function isTrusted(guild, client, executorId) {
   if ([guild.ownerId, client.user?.id, process.env.BOT_OWNER_ID].filter(Boolean).includes(executorId)) return true;
   const safe = client.storage.get(guild.id, 'guvenliKisiler', []);
   if(Array.isArray(safe)&&safe.includes(executorId))return true;
   const safeRoles=client.storage.get(guild.id,'guvenliRoller',[]);
-  const member=guild.members.cache.get(executorId);
-  return Array.isArray(safeRoles)&&!!member&&member.roles.cache.some(role=>safeRoles.includes(role.id));
+  if(!Array.isArray(safeRoles)||!safeRoles.length)return false;
+  const member=guild.members.cache.get(executorId)||await guild.members.fetch(executorId).catch(()=>null);
+  return !!member&&member.roles.cache.some(role=>safeRoles.includes(role.id));
 }
 
 async function notify(guild, client, message) {
@@ -52,7 +53,7 @@ async function notify(guild, client, message) {
 async function audit(entry, guild, client) {
   if (!client.storage.get(guild.id, 'guardAktif', false)) return;
   const rule = ACTION_RULES.get(entry.action);
-  if (!rule || !entry.executorId || isTrusted(guild, client, entry.executorId)) return;
+  if (!rule || !entry.executorId || await isTrusted(guild, client, entry.executorId)) return;
 
   const now = Date.now();
   if (windows.size > 5000) for (const [k, times] of windows) if (!times.length || now - times[times.length - 1] > 60000) windows.delete(k);
