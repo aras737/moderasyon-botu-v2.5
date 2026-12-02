@@ -1,11 +1,24 @@
 'use strict';
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
-const { reply, COLORS, emoji } = require('../utils/brand');
-const groups = [
-{name:'GÜVENLİK MERKEZİ',icon:'🛡️',desc:'Sunucu güvenliği, koruma ve denetim.',commands:[['/koruma','Anti-Nuke, yedek ve kurtarma'],['/antibot','Yetkisiz bot kontrolü'],['/otomod','Mesaj filtreleri'],['/log','Olay kayıt kanalı']]},
-{name:'MODERASYON',icon:'⚖️',desc:'Üye işlemleri ve disiplin yönetimi.',commands:[['/ban','Yasakla'],['/banlist','Yasak listesini görüntüle'],['/kick','Sunucudan çıkar'],['/mute','Zaman aşımı uygula'],['/unmute','Zaman aşımını kaldır'],['/uyar','Uyarı ekle'],['/uyarilar','Uyarı geçmişi'],['/uyari-sil','Uyarı kaydını sil'],['/sicil','Ceza geçmişi'],['/sil','Mesajları temizle'],['/kilit','Kanalı kilitle'],['/yavasmod','Yavaş modu ayarla']]},
-{name:'TOPLULUK & OTOMASYON',icon:'✦',desc:'Üye deneyimi ve topluluk araçları.',commands:[['/destek','Ticket sistemi'],['/oneri','Öneri toplama'],['/cekilis','Çekiliş yönetimi'],['/duyuru','Duyuru gönder'],['/giris-cikis','Karşılama mesajları'],['/ses-paneli','Ses odası paneli'],['/otorol','Otomatik rol']]},
-{name:'SEVİYE & ETKİNLİK',icon:'🏆',desc:'Aktifliği takip et ve ödüllendir.',commands:[['/seviye','XP profilini görüntüle'],['/liderlik','Sunucu sıralaması']]},
-{name:'BİLGİ & ARAÇLAR',icon:'◈',desc:'Sunucu ve bot bilgileri.',commands:[['/ping','Bağlantı durumu'],['/istatistik','Sunucu istatistikleri'],['/sunucu-bilgi','Sunucu bilgileri'],['/kullanici-bilgi','Kullanıcı profili'],['/datastore','Sunucu veri deposu']]}
+const { reply, COLORS } = require('../utils/brand');
+const GROUPS = [
+ {title:'MODERASYON',icon:'⚖️',names:['ban','banlist','kick','mute','unmute','uyar','uyarilar','uyari-sil','sicil','sil','kilit','yavasmod']},
+ {title:'TOPLULUK',icon:'✦',names:['destek','oneri','cekilis','duyuru']},
+ {title:'SEVİYE',icon:'🏆',names:['seviye','liderlik']},
+ {title:'BİLGİ',icon:'◈',names:['panel','ping','istatistik','sunucu-bilgi','kullanici-bilgi']}
 ];
-module.exports={data:new SlashCommandBuilder().setName('yardim').setDescription('MARVEX komut rehberini açar'),async execute(i){const available=new Set(i.client.commands.map(command=>'/'+command.data.name));const fields=groups.map(group=>{const entries=group.commands.filter(([name])=>available.has(name));if(!entries.length)return null;return{name:group.icon+'  '+group.name,value:group.desc+'\n'+entries.map(([name,desc])=>'`'+name+'`  '+desc).join('\n'),inline:false};}).filter(Boolean);const e=new EmbedBuilder().setColor(COLORS.dark).setAuthor({name:'MARVEX  /  COMMAND DIRECTORY',iconURL:i.client.user.displayAvatarURL()}).setTitle('Komut rehberi').setDescription('Sunucu yönetimi için ihtiyacın olan araçlar.\nBir komutu kullanmak için adını Discord sohbetine yazman yeterli.\n\n'+emoji(i.client,'cevrimici','●')+' **'+i.client.commands.size+' komut yüklü**   ·   **'+fields.length+' kategori**').addFields(fields).setFooter({text:i.guild.name+'  •  MARVEX'}).setTimestamp();return reply(i,{embeds:[e]},false);}};
+module.exports={
+ data:new SlashCommandBuilder().setName('yardim').setDescription('MARVEX komut rehberini gösterir'),
+ async execute(i) {
+  const available=new Map(i.client.commands.map(c=>[c.data.name,c.data.description]));
+  const fields=GROUPS.map(group=>{
+   const entries=group.names.filter(name=>available.has(name));
+   if(!entries.length)return null;
+   return {name:group.icon+'  '+group.title,value:entries.map(name=>'/'+name+'  —  '+available.get(name)).join('\n'),inline:false};
+  }).filter(Boolean);
+  const e=new EmbedBuilder().setColor(COLORS.dark).setAuthor({name:'MARVEX  /  COMMANDS',iconURL:i.client.user.displayAvatarURL()})
+   .setTitle('Komut rehberi').setDescription('Sunucu ayarlarının tamamı **/panel** içinde. Moderasyon ve topluluk komutları aşağıda.')
+   .addFields(fields).setFooter({text:i.guild.name+'  •  '+available.size+' komut'}).setTimestamp();
+  return reply(i,{embeds:[e]},false);
+ }
+};

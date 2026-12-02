@@ -2,6 +2,7 @@
 const {PermissionFlagsBits,ChannelType,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle}=require('discord.js');
 const opening=new Set(),closing=new Set();
 module.exports=async function(i,client){
+ if(i.customId.startsWith('panel-')||i.customId.startsWith('panel-nav:'))return require('../commands/panel').handle(i,client);
  const [kind,guildId]=i.customId.split(':');
  if(guildId!==i.guildId)return i.reply({content:'Bu panel başka bir sunucuya ait.',ephemeral:true});
  if(kind==='giveaway-enter'){const key='giveaway:'+i.message.id,data=client.storage.get(guildId,key);if(!data||data.ended)return i.reply({content:'Bu çekiliş sona ermiş veya artık aktif değil.',ephemeral:true});if(data.entries.includes(i.user.id))return i.reply({content:'Bu çekilişe zaten katıldın. Bol şans! 🍀',ephemeral:true});data.entries.push(i.user.id);await client.storage.set(guildId,key,data);return i.reply({content:'🎟️ Çekilişe katıldın! Bol şans.',ephemeral:true});}

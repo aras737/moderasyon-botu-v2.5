@@ -122,14 +122,40 @@ async function assignAutoRole(member, client) {
   }
 }
 
+
+async function sendWelcomeDM(member,client) {
+ if(member.user.bot||!client.storage.get(member.guild.id,'welcomeDM',true)) return;
+ const guild=member.guild;
+ const e=new EmbedBuilder().setColor(0x58CDBB)
+  .setAuthor({name:guild.name,iconURL:guild.iconURL({size:128})||undefined})
+  .setTitle('Aramıza hoş geldin!')
+  .setDescription('Merhaba **'+member.user.username+'**, **'+guild.name+'** topluluğuna katıldığın için mutluyuz.\n\nSunucu kanallarını keşfetmeyi ve kurallara göz atmayı unutma. Güzel vakit geçirmeni dileriz.')
+  .addFields({name:'Üye numaran',value:String(guild.memberCount),inline:true},{name:'Discord hesabın',value:'<t:'+Math.floor(member.user.createdTimestamp/1000)+':R>',inline:true})
+  .setThumbnail(guild.iconURL({size:256})||member.user.displayAvatarURL({size:256}))
+  .setFooter({text:'MARVEX  •  COMMUNITY'}).setTimestamp();
+ await member.send({embeds:[e],allowedMentions:{parse:[]}}).catch(()=>{});
+}
+async function notifyGuildJoin(guild,client) {
+ const owner=await guild.fetchOwner().catch(()=>null); if(!owner)return;
+ const e=new EmbedBuilder().setColor(0x202833)
+  .setAuthor({name:'MARVEX  /  CONTROL CENTER',iconURL:client.user.displayAvatarURL()})
+  .setTitle('MARVEX sunucuna katıldı')
+  .setDescription('Kuruluma başlamak için **/panel** komutunu aç. Karşılama mesajı, hoş geldin DM’i, kayıt kanalı, güvenlik ve otomatik moderasyonu aynı ekrandan yönetebilirsin.')
+  .addFields({name:'İlk adım',value:'Botun rolünü yönetilecek rollerin üzerine taşı ve gerekli kanal/rol izinlerini ver.'})
+  .setFooter({text:guild.name+'  •  MARVEX'}).setTimestamp();
+ await owner.send({embeds:[e],allowedMentions:{parse:[]}}).catch(()=>{});
+}
+
 module.exports = {
   join: async (member, client) => {
     await detectRaid(member, client);
     await antiBot(member, client);
     await assignAutoRole(member, client);
+    await sendWelcomeDM(member, client);
     await send(member.guild, client, 'join', member.user);
   },
   leave: (member, client) => send(member.guild, client, 'leave', member.user),
+  guildJoin: notifyGuildJoin,
   evaluateJoinBurst,
   RAID_LIMIT,
   RAID_WINDOW_MS
