@@ -51,8 +51,9 @@ async function detectRaid(member, client) {
 }
 
 async function antiBot(member, client) {
-  if (!member.user.bot || !client.storage.get(member.guild.id, 'antiBotAktif', false) || antiBotLocks.has(member.id)) return;
-  antiBotLocks.add(member.id);
+  const lockKey = member.guild.id + ':' + member.id;
+  if (!member.user.bot || !client.storage.get(member.guild.id, 'antiBotAktif', false) || antiBotLocks.has(lockKey)) return;
+  antiBotLocks.add(lockKey);
   try {
     const logs = await member.guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 8 }).catch(() => null);
     const entry = logs?.entries.find(row => row.target?.id === member.id && Date.now() - row.createdTimestamp < 15000);
@@ -92,7 +93,7 @@ async function antiBot(member, client) {
     const channel = logId ? await member.guild.channels.fetch(logId).catch(() => null) : null;
     if (channel?.isTextBased()) await channel.send({ content: message, allowedMentions: { parse: [] } }).catch(() => {});
   } finally {
-    antiBotLocks.delete(member.id);
+    antiBotLocks.delete(lockKey);
   }
 }
 
