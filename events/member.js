@@ -1,6 +1,136 @@
 'use strict';
-const {EmbedBuilder,AuditLogEvent}=require('discord.js');const antiBotLocks=new Set();
-async function antiBot(member,client){if(!member.user.bot||!client.storage.get(member.guild.id,'antiBotAktif',false)||antiBotLocks.has(member.id))return;antiBotLocks.add(member.id);try{const logs=await member.guild.fetchAuditLogs({type:AuditLogEvent.BotAdd,limit:8}).catch(()=>null),entry=logs?.entries.find(row=>row.target?.id===member.id&&Date.now()-row.createdTimestamp<15000);if(!entry?.executorId)return;const safeBots=client.storage.get(member.guild.id,'guvenliBotlar',[]),safeUsers=client.storage.get(member.guild.id,'guvenliKisiler',[]);if(entry.executorId===member.guild.ownerId||entry.executorId===process.env.BOT_OWNER_ID||safeBots.includes(member.id)||safeUsers.includes(entry.executorId))return;let result='Bot çıkarılamadı; MARVEX rol yetkisini kontrol et.';if(member.kickable){try{await member.kick('MARVEX Anti-Bot: Yetkisiz bot ekleme');result='Eklenen bot sunucudan çıkarıldı.';}catch(error){result='Bot çıkarma başarısız: '+error.message;}}const owner=await member.guild.fetchOwner().catch(()=>null),recipients=new Set([owner?.user]);if(process.env.BOT_OWNER_ID)recipients.add(await client.users.fetch(process.env.BOT_OWNER_ID).catch(()=>null));const message='🚨 **MARVEX ANTI-BOT**\nSunucu: '+member.guild.name+'\nEklenen bot: '+member.user.tag+' ('+member.id+')\nEkleyen: <@'+entry.executorId+'>\nSonuç: '+result;for(const user of recipients)if(user)await user.send(message).catch(()=>{});const logId=client.storage.get(member.guild.id,'logKanal'),channel=logId?await member.guild.channels.fetch(logId).catch(()=>null):null;if(channel?.isTextBased())await channel.send({content:message,allowedMentions:{parse:[]}}).catch(()=>{});}finally{antiBotLocks.delete(member.id);}}
-async function send(guild,client,kind,user){const id=client.storage.get(guild.id,'girisCikisKanal');if(!id)return;const channel=await guild.channels.fetch(id).catch(()=>null);if(!channel?.isTextBased())return;const e=new EmbedBuilder().setColor(kind==='join'?0x35B779:0xE05252).setTitle(kind==='join'?'👋 Yeni üye katıldı':'🚪 Üye ayrıldı').setDescription('**Kullanıcı:** '+user.tag+'\n**Kullanıcı ID:** '+user.id+'\n**Hesap:** <t:'+Math.floor(user.createdTimestamp/1000)+':R>').setThumbnail(user.displayAvatarURL({size:256})).setTimestamp();await channel.send({embeds:[e],allowedMentions:{parse:[]}}).catch(console.error);}
-async function assignAutoRole(member,client){if(member.user.bot)return;const id=client.storage.get(member.guild.id,'autoRoleId');if(!id)return;const role=await member.guild.roles.fetch(id).catch(()=>null);if(!role)return;try{await member.roles.add(role,'MARVEX otomatik rol');}catch(error){console.error('[MARVEX] Otomatik rol verilemedi:',member.guild.id,member.id,error.message);}}
-module.exports={join:async(m,c)=>{await antiBot(m,c);await assignAutoRole(m,c);await send(m.guild,c,'join',m.user);},leave:(m,c)=>send(m.guild,c,'leave',m.user)};
+
+const { EmbedBuilder, AuditLogEvent } = require('discord.js');
+const antiBotLocks = new Set();
+const joinWindows = new Map();
+const raidAlertCooldowns = new Map();
+const RAID_LIMIT = 8;
+const RAID_WINDOW_MS = 10000;
+const RAID_ALERT_COOLDOWN_MS = 60000;
+
+function evaluateJoinBurst(previous, now) {
+  const recent = previous.filter(time => now - time < RAID_WINDOW_MS);
+  recent.push(now);
+  return { times: recent, triggered: recent.length >= RAID_LIMIT };
+}
+
+async function notifyRaid(guild, client, count) {
+  const message =
+    '🚨 **MARVEX ANTI-RAID • Toplu giriş algılandı**\n' +
+    'Sunucu: ' + guild.name + '\n' +
+    'Son ' + (RAID_WINDOW_MS / 1000) + ' saniyede ' + count + ' yeni üye katıldı.\n' +
+    'Eşik: ' + RAID_LIMIT + ' katılım / ' + (RAID_WINDOW_MS / 1000) + ' saniye.\n' +
+    'Durum: Olay kaydedildi ve yöneticilere bildirildi. Otomatik toplu atma uygulanmadı; yanlış pozitifleri önlemek için manuel inceleme gerekiyor.';
+
+  const owner = await guild.fetchOwner().catch(() => null);
+  const recipients = new Set([owner?.user]);
+  if (process.env.BOT_OWNER_ID) recipients.add(await client.users.fetch(process.env.BOT_OWNER_ID).catch(() => null));
+  for (const user of recipients) if (user) await user.send(message).catch(() => {});
+
+  const logId = client.storage.get(guild.id, 'logKanal');
+  const channel = logId ? await guild.channels.fetch(logId).catch(() => null) : null;
+  if (channel?.isTextBased()) {
+    await channel.send({ content: message, allowedMentions: { parse: [] } }).catch(() => {});
+  }
+}
+
+async function detectRaid(member, client) {
+  if (!client.storage.get(member.guild.id, 'guardAktif', false)) return;
+  const now = Date.now();
+  const previous = joinWindows.get(member.guild.id) || [];
+  const result = evaluateJoinBurst(previous, now);
+  joinWindows.set(member.guild.id, result.times);
+
+  const cooldown = raidAlertCooldowns.get(member.guild.id) || 0;
+  if (!result.triggered || cooldown > now) return;
+
+  joinWindows.set(member.guild.id, []);
+  raidAlertCooldowns.set(member.guild.id, now + RAID_ALERT_COOLDOWN_MS);
+  await notifyRaid(member.guild, client, result.times.length);
+}
+
+async function antiBot(member, client) {
+  if (!member.user.bot || !client.storage.get(member.guild.id, 'antiBotAktif', false) || antiBotLocks.has(member.id)) return;
+  antiBotLocks.add(member.id);
+  try {
+    const logs = await member.guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 8 }).catch(() => null);
+    const entry = logs?.entries.find(row => row.target?.id === member.id && Date.now() - row.createdTimestamp < 15000);
+    if (!entry?.executorId) return;
+
+    const safeBots = client.storage.get(member.guild.id, 'guvenliBotlar', []);
+    const safeUsers = client.storage.get(member.guild.id, 'guvenliKisiler', []);
+    if (
+      entry.executorId === member.guild.ownerId ||
+      entry.executorId === process.env.BOT_OWNER_ID ||
+      (Array.isArray(safeBots) && safeBots.includes(member.id)) ||
+      (Array.isArray(safeUsers) && safeUsers.includes(entry.executorId))
+    ) return;
+
+    let result = 'Bot çıkarılamadı; MARVEX rol yetkisini kontrol et.';
+    if (member.kickable) {
+      try {
+        await member.kick('MARVEX Anti-Bot: Yetkisiz bot ekleme');
+        result = 'Eklenen bot sunucudan çıkarıldı.';
+      } catch (error) {
+        result = 'Bot çıkarma başarısız: ' + error.message;
+      }
+    }
+
+    const owner = await member.guild.fetchOwner().catch(() => null);
+    const recipients = new Set([owner?.user]);
+    if (process.env.BOT_OWNER_ID) recipients.add(await client.users.fetch(process.env.BOT_OWNER_ID).catch(() => null));
+    const message =
+      '🚨 **MARVEX ANTI-BOT**\n' +
+      'Sunucu: ' + member.guild.name + '\n' +
+      'Eklenen bot: ' + member.user.tag + ' (' + member.id + ')\n' +
+      'Ekleyen: <@' + entry.executorId + '>\n' +
+      'Sonuç: ' + result;
+
+    for (const user of recipients) if (user) await user.send(message).catch(() => {});
+    const logId = client.storage.get(member.guild.id, 'logKanal');
+    const channel = logId ? await member.guild.channels.fetch(logId).catch(() => null) : null;
+    if (channel?.isTextBased()) await channel.send({ content: message, allowedMentions: { parse: [] } }).catch(() => {});
+  } finally {
+    antiBotLocks.delete(member.id);
+  }
+}
+
+async function send(guild, client, kind, user) {
+  const id = client.storage.get(guild.id, 'girisCikisKanal');
+  if (!id) return;
+  const channel = await guild.channels.fetch(id).catch(() => null);
+  if (!channel?.isTextBased()) return;
+  const e = new EmbedBuilder()
+    .setColor(kind === 'join' ? 0x35B779 : 0xE05252)
+    .setTitle(kind === 'join' ? '👋 Yeni üye katıldı' : '🚪 Üye ayrıldı')
+    .setDescription('**Kullanıcı:** ' + user.tag + '\n**Kullanıcı ID:** ' + user.id + '\n**Hesap:** <t:' + Math.floor(user.createdTimestamp / 1000) + ':R>')
+    .setThumbnail(user.displayAvatarURL({ size: 256 }))
+    .setTimestamp();
+  await channel.send({ embeds: [e] }).catch(console.error);
+}
+
+async function assignAutoRole(member, client) {
+  if (member.user.bot) return;
+  const id = client.storage.get(member.guild.id, 'autoRoleId');
+  if (!id) return;
+  const role = await member.guild.roles.fetch(id).catch(() => null);
+  if (!role) return;
+  try {
+    await member.roles.add(role, 'MARVEX otomatik rol');
+  } catch (error) {
+    console.error('[MARVEX] Otomatik rol verilemedi:', member.guild.id, member.id, error.message);
+  }
+}
+
+module.exports = {
+  join: async (member, client) => {
+    await detectRaid(member, client);
+    await antiBot(member, client);
+    await assignAutoRole(member, client);
+    await send(member.guild, client, 'join', member.user);
+  },
+  leave: (member, client) => send(member.guild, client, 'leave', member.user),
+  evaluateJoinBurst,
+  RAID_LIMIT,
+  RAID_WINDOW_MS
+};

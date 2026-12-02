@@ -14,29 +14,34 @@ const path = require('node:path');
     await storage.set('guild-test', 'enabled', true);
     const first = await storage.addCase('guild-test', { type: 'WARN', targetId: 'user-1', moderatorId: 'staff-1', reason: 'test' });
     const second = await storage.addCase('guild-test', { type: 'BAN', targetId: 'user-1', moderatorId: 'staff-1', reason: 'test' });
-    assert.equal(first.id, 1, 'İlk vaka numarası 1 olmalı');
-    assert.equal(second.id, 2, 'Vaka numaraları artmalı');
-    assert.equal(storage.getCases('guild-test', { targetId: 'user-1' }).length, 2, 'Filtreli vaka listesi çalışmalı');
-    assert.equal(await storage.deleteCase('guild-test', 1, 'WARN'), true, 'Doğru vaka silinmeli');
-    assert.equal(await storage.deleteCase('guild-test', 1, 'WARN'), false, 'Silinen vaka tekrar silinmemeli');
+    assert.equal(first.id, 1);
+    assert.equal(second.id, 2);
+    assert.equal(storage.getCases('guild-test', { targetId: 'user-1' }).length, 2);
+    assert.equal(await storage.deleteCase('guild-test', 1, 'WARN'), true);
+    assert.equal(await storage.deleteCase('guild-test', 1, 'WARN'), false);
     await storage.flush();
     delete require.cache[storagePath];
     storage = require('../services/storage');
-    assert.equal(storage.get('guild-test', 'enabled'), true, 'Veri yeniden başlatmada korunmalı');
-    assert.equal(storage.getCases('guild-test').length, 1, 'Vaka verisi yeniden başlatmada korunmalı');
+    assert.equal(storage.get('guild-test', 'enabled'), true);
+    assert.equal(storage.getCases('guild-test').length, 1);
 
     const { needed } = require('../events/xp');
-    assert.ok(needed(1) > needed(0) && needed(5) > needed(4), 'Seviye XP gereksinimi artmalı');
+    assert.ok(needed(1) > needed(0) && needed(5) > needed(4));
 
     const { evaluateBurst, ACTION_RULES } = require('../events/guard');
-    const channelDelete = ACTION_RULES.get(require('discord.js').AuditLogEvent.ChannelDelete);
-    assert.ok(channelDelete, 'Kanal silme koruma kuralı tanımlı olmalı');
-    assert.equal(evaluateBurst([1000], 2000, channelDelete).triggered, true, 'İki kanal silme işlemi eşik aşmalı');
-    assert.equal(evaluateBurst([], 2000, channelDelete).triggered, false, 'Tek işlem saldırı sayılmamalı');
-    const roleCreate = ACTION_RULES.get(require('discord.js').AuditLogEvent.RoleCreate);
-    assert.equal(evaluateBurst([1000], 2000, roleCreate).triggered, false, 'Tek rol oluşturma işleminde yanlış alarm verilmemeli');
+    const { AuditLogEvent } = require('discord.js');
+    const channelDelete = ACTION_RULES.get(AuditLogEvent.ChannelDelete);
+    assert.ok(channelDelete);
+    assert.equal(evaluateBurst([1000], 2000, channelDelete).triggered, true);
+    assert.equal(evaluateBurst([], 2000, channelDelete).triggered, false);
+    const roleCreate = ACTION_RULES.get(AuditLogEvent.RoleCreate);
+    assert.equal(evaluateBurst([1000], 2000, roleCreate).triggered, false);
 
-    console.log('OK: storage kalıcılık, vaka kayıtları, XP ve Guard eşik testleri geçti.');
+    const { evaluateJoinBurst, RAID_LIMIT } = require('../events/member');
+    assert.equal(evaluateJoinBurst(Array(RAID_LIMIT - 1).fill(1000), 2000).triggered, true);
+    assert.equal(evaluateJoinBurst([], 2000).triggered, false);
+
+    console.log('OK: storage, XP, Anti-Nuke eşikleri ve Anti-Raid giriş algılama testleri geçti.');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
