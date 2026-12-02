@@ -90,9 +90,11 @@ async function handle(i,client) {
  }
  if(kind==='panel-safe-role-toggle') {
   const list=client.storage.get(gid,'guvenliRoller',[]),id=i.values[0],role=await i.guild.roles.fetch(id).catch(()=>null);
-  if(!role||role.managed||role.id===i.guild.id||role.position>=i.guild.members.me.roles.highest.position)return i.reply({content:'Bu rol güvenli listeye eklenemez. Botun rol sırasını kontrol et.',ephemeral:true});\n  const next=list.includes(id)?list.filter(x=>x!==id):[...new Set([...list,id])];
+  if(!role||role.managed||role.id===i.guild.id||role.position>=i.guild.members.me.roles.highest.position)return i.reply({content:'Bu rol güvenli listeye eklenemez. Botun rol sırasını kontrol et.',ephemeral:true});
+  const next=list.includes(id)?list.filter(x=>x!==id):[...new Set([...list,id])];
   await client.storage.set(gid,'guvenliRoller',next);return i.update(buildPanel(client,i.guild,'security'));
- }\n if(kind==='panel-safe-add'||kind==='panel-safe-remove') {
+ }
+ if(kind==='panel-safe-add'||kind==='panel-safe-remove') {
   const list=client.storage.get(gid,'guvenliKisiler',[]),id=i.values[0];
   const next=kind==='panel-safe-add'?[...new Set([...list,id])]:list.filter(x=>x!==id);
   await client.storage.set(gid,'guvenliKisiler',next); return i.update(buildPanel(client,i.guild,'security'));
