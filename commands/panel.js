@@ -1,11 +1,11 @@
 'use strict';
 const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, ChannelSelectMenuBuilder, RoleSelectMenuBuilder, UserSelectMenuBuilder, ChannelType } = require('discord.js');
-const { COLORS, reply } = require('../utils/brand');
+const { COLORS, reply, emoji } = require('../utils/brand');
 const { canManageRole } = require('../utils/permissions');
 const backup = require('../services/sunucuYedek');
 const PAGES = [['home','Genel bakış','Tüm sistemlerin durumu'],['welcome','Karşılama ve DM','Hoş geldin mesajı ve otomatik rol'],['logs','Kayıt kanalı','Moderatör ve sistem kayıtları'],['security','Güvenlik','Guard, Anti-Bot ve yedek'],['automod','Otomatik moderasyon','Spam ve mesaj filtreleri'],['voice','Ses odaları','Geçici ses odası sistemi']];
 const FILTERS = [['spam','Spam'],['link','Bağlantı'],['invite','Davet'],['caps','Büyük harf']];
-const toggle = (id,label,on) => new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(on ? ButtonStyle.Success : ButtonStyle.Secondary);
+const toggle = (id,label,on,client,key) => new ButtonBuilder().setCustomId(id).setLabel(label).setEmoji(emoji(client,on?'cevrimici':(key||'cevrimdisi'),on?'🟢':'⚫')).setStyle(on ? ButtonStyle.Success : ButtonStyle.Secondary);
 function buildPanel(client,guild,page='home') {
  const s=client.storage,cfg=s.getAll(guild.id).settings, filters=s.get(guild.id,'automod',{});
  const channel=id=>id?'<#'+id+'>':'Ayarlanmadı', role=id=>id?'<@&'+id+'>':'Ayarlanmadı';
@@ -24,7 +24,7 @@ function buildPanel(client,guild,page='home') {
    .addFields({name:'Karşılama kanalı',value:channel(cfg.girisCikisKanal),inline:true},{name:'Otomatik rol',value:role(cfg.autoRoleId),inline:true},{name:'Hoş geldin DM’i',value:dm?'🟢 Yeni üyelere gönderilir':'⚫ Gönderilmez',inline:true});
   rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId('panel-channel:'+guild.id+':girisCikisKanal').setPlaceholder('Karşılama kanalını seç').setChannelTypes(ChannelType.GuildText)));
   rows.push(new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId('panel-role:'+guild.id+':autoRoleId').setPlaceholder('Yeni üyelere verilecek rolü seç')));
-  rows.push(new ActionRowBuilder().addComponents(toggle('panel-toggle:'+guild.id+':welcomeDM','Hoş geldin DM’i: '+(dm?'Açık':'Kapalı'),dm),new ButtonBuilder().setCustomId('panel-clear:'+guild.id+':girisCikisKanal').setLabel('Karşılama kanalını temizle').setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId('panel-clear:'+guild.id+':autoRoleId').setLabel('Otomatik rolü temizle').setStyle(ButtonStyle.Secondary)));
+  rows.push(new ActionRowBuilder().addComponents(toggle('panel-toggle:'+guild.id+':welcomeDM','Hoş geldin DM’i: '+(dm?'Açık':'Kapalı'),dm,client),new ButtonBuilder().setCustomId('panel-clear:'+guild.id+':girisCikisKanal').setLabel('Karşılama kanalını temizle').setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId('panel-clear:'+guild.id+':autoRoleId').setLabel('Otomatik rolü temizle').setStyle(ButtonStyle.Secondary)));
  } else if(page==='logs') {
   e.setTitle('Kayıt ve denetim kanalı').setDescription('Moderasyon işlemleri, üye değişiklikleri ve otomatik güvenlik uyarıları tek kanalda toplanır.').addFields({name:'Aktif kayıt kanalı',value:channel(cfg.logKanal)});
   rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId('panel-channel:'+guild.id+':logKanal').setPlaceholder('Kayıt kanalını seç').setChannelTypes(ChannelType.GuildText)));
@@ -35,15 +35,15 @@ function buildPanel(client,guild,page='home') {
    {name:'Guard / Anti-Nuke',value:cfg.guardAktif?'🟢 Etkin':'⚫ Devre dışı',inline:true},
    {name:'Anti-Bot',value:cfg.antiBotAktif?'🟢 Etkin':'⚫ Devre dışı',inline:true},
    {name:'Güvenli yetkililer',value:String(Array.isArray(safe)?safe.length:0)+' kullanıcı',inline:true});
-  rows.push(new ActionRowBuilder().addComponents(toggle('panel-toggle:'+guild.id+':guardAktif','Guard / Anti-Nuke: '+(cfg.guardAktif?'Açık':'Kapalı'),Boolean(cfg.guardAktif)),toggle('panel-toggle:'+guild.id+':antiBotAktif','Anti-Bot: '+(cfg.antiBotAktif?'Açık':'Kapalı'),Boolean(cfg.antiBotAktif))));
+  rows.push(new ActionRowBuilder().addComponents(toggle('panel-toggle:'+guild.id+':guardAktif','Guard / Anti-Nuke: '+(cfg.guardAktif?'Açık':'Kapalı'),Boolean(cfg.guardAktif),client,'koruma1'),toggle('panel-toggle:'+guild.id+':antiBotAktif','Anti-Bot: '+(cfg.antiBotAktif?'Açık':'Kapalı'),Boolean(cfg.antiBotAktif),client,'koruma1')));
   rows.push(new ActionRowBuilder().addComponents(new UserSelectMenuBuilder().setCustomId('panel-safe-add:'+guild.id).setPlaceholder('Güvenli yetkili ekle')));
   rows.push(new ActionRowBuilder().addComponents(new UserSelectMenuBuilder().setCustomId('panel-safe-remove:'+guild.id).setPlaceholder('Güvenli yetkiliyi kaldır')));
-  rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('panel-backup:'+guild.id+':create').setLabel('Sunucu yedeği al').setEmoji('📦').setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId('panel-backup:'+guild.id+':restore').setLabel('Son yedeği geri yükle').setEmoji('♻️').setStyle(ButtonStyle.Danger)));
+  rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('panel-backup:'+guild.id+':create').setLabel('Sunucu yedeği al').setEmoji(emoji(client,'kagit','📦')).setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId('panel-backup:'+guild.id+':restore').setLabel('Son yedeği geri yükle').setEmoji(emoji(client,'taklit','♻️')).setStyle(ButtonStyle.Danger)));
  } else if(page==='automod') {
   e.setTitle('Otomatik moderasyon').setDescription('İstenmeyen spam, bağlantı, Discord daveti ve aşırı büyük harf mesajlarını otomatik denetle.').addFields(
-   {name:'Filtreler',value:FILTERS.map(([k,n])=>(filters[k]?'🟢 ':'⚫ ')+n).join('\n')},
+   {name:'Filtreler',value:FILTERS.map(([k,n])=>emoji(client,filters[k]?'cevrimici':'cevrimdisi',filters[k]?'🟢':'⚫')+' '+n).join('\n')},
    {name:'Gerekli Discord ayarı',value:'Developer Portal üzerinden **Message Content Intent** açık olmalıdır.'});
-  rows.push(new ActionRowBuilder().addComponents(...FILTERS.map(([k,n])=>toggle('panel-filter:'+guild.id+':'+k,n,Boolean(filters[k])))));
+  rows.push(new ActionRowBuilder().addComponents(...FILTERS.map(([k,n])=>toggle('panel-filter:'+guild.id+':'+k,n,Boolean(filters[k]),client,k==='link'?'kuresel':k==='spam'?'sil':'koruma1'))));
  } else if(page==='voice') {
   e.setTitle('Geçici ses odaları').setDescription('Üye seçilen ses kanalına katılınca kendisine özel oda açılır. Oda boşaldığında otomatik silinir.').addFields({name:'Oda oluşturma kanalı',value:channel(cfg.sesPanelKanal)});
   rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId('panel-channel:'+guild.id+':sesPanelKanal').setPlaceholder('Tetikleyici ses kanalını seç').setChannelTypes(ChannelType.GuildVoice)));

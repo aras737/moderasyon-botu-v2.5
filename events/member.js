@@ -1,6 +1,7 @@
 'use strict';
 
 const { EmbedBuilder, AuditLogEvent } = require('discord.js');
+const { emoji } = require('../utils/brand');
 const antiBotLocks = new Set();
 const joinWindows = new Map();
 const raidAlertCooldowns = new Map();
@@ -16,7 +17,7 @@ function evaluateJoinBurst(previous, now) {
 
 async function notifyRaid(guild, client, count) {
   const message =
-    '🚨 **MARVEX ANTI-RAID • Toplu giriş algılandı**\n' +
+    emoji(client, 'yasaklandi', '🚨')+' **MARVEX ANTI-RAID • Toplu giriş algılandı**\n' +
     'Sunucu: ' + guild.name + '\n' +
     'Son ' + (RAID_WINDOW_MS / 1000) + ' saniyede ' + count + ' yeni üye katıldı.\n' +
     'Eşik: ' + RAID_LIMIT + ' katılım / ' + (RAID_WINDOW_MS / 1000) + ' saniye.\n' +
@@ -80,7 +81,7 @@ async function antiBot(member, client) {
     const recipients = new Set([owner?.user]);
     if (process.env.BOT_OWNER_ID) recipients.add(await client.users.fetch(process.env.BOT_OWNER_ID).catch(() => null));
     const message =
-      '🚨 **MARVEX ANTI-BOT**\n' +
+      emoji(client, 'yasaklandi', '🚨')+' **MARVEX ANTI-BOT**\n' +
       'Sunucu: ' + member.guild.name + '\n' +
       'Eklenen bot: ' + member.user.tag + ' (' + member.id + ')\n' +
       'Ekleyen: <@' + entry.executorId + '>\n' +
@@ -102,7 +103,7 @@ async function send(guild, client, kind, user) {
   if (!channel?.isTextBased()) return;
   const e = new EmbedBuilder()
     .setColor(kind === 'join' ? 0x35B779 : 0xE05252)
-    .setTitle(kind === 'join' ? '👋 Yeni üye katıldı' : '🚪 Üye ayrıldı')
+    .setTitle(kind === 'join' ? emoji(client, 'cevrimici', '👋')+' Yeni üye katıldı' : emoji(client, 'cevrimdisi', '🚪')+' Üye ayrıldı')
     .setDescription('**Kullanıcı:** ' + user.tag + '\n**Kullanıcı ID:** ' + user.id + '\n**Hesap:** <t:' + Math.floor(user.createdTimestamp / 1000) + ':R>')
     .setThumbnail(user.displayAvatarURL({ size: 256 }))
     .setTimestamp();
@@ -128,7 +129,7 @@ async function sendWelcomeDM(member,client) {
  const guild=member.guild;
  const e=new EmbedBuilder().setColor(0x58CDBB)
   .setAuthor({name:guild.name,iconURL:guild.iconURL({size:128})||undefined})
-  .setTitle('Aramıza hoş geldin!')
+  .setTitle(emoji(member.client, 'cevrimici', '👋')+' Aramıza hoş geldin!')
   .setDescription('Merhaba **'+member.user.username+'**, **'+guild.name+'** topluluğuna katıldığın için mutluyuz.\n\nSunucu kanallarını keşfetmeyi ve kurallara göz atmayı unutma. Güzel vakit geçirmeni dileriz.')
   .addFields({name:'Üye numaran',value:String(guild.memberCount),inline:true},{name:'Discord hesabın',value:'<t:'+Math.floor(member.user.createdTimestamp/1000)+':R>',inline:true})
   .setThumbnail(guild.iconURL({size:256})||member.user.displayAvatarURL({size:256}))

@@ -25,6 +25,14 @@ const path = require('node:path');
     assert.equal(storage.get('guild-test', 'enabled'), true);
     assert.equal(storage.getCases('guild-test').length, 1);
 
+    const { classifyContent, evaluateSpam, SPAM_LIMIT } = require('../events/automod');
+    assert.equal(classifyContent('Bak https://example.com', { link: true }), 'İzinsiz bağlantı');
+    assert.equal(classifyContent('discord.gg/test123', { invite: true }), 'Discord sunucu daveti');
+    assert.equal(classifyContent('normal mesaj', { link: true, invite: true }), null);
+    assert.equal(classifyContent('BU ÇOK ÖNEMLİ BİR MESAJDIR', { caps: true }), 'Aşırı büyük harf kullanımı');
+    let spamRows=[]; for(let n=0;n<SPAM_LIMIT;n++) spamRows=evaluateSpam(spamRows,1000+n,'tekrar').rows;
+    assert.equal(evaluateSpam(spamRows,1007,'tekrar').triggered,true);
+
     const { needed } = require('../events/xp');
     assert.ok(needed(1) > needed(0) && needed(5) > needed(4));
 
@@ -41,7 +49,7 @@ const path = require('node:path');
     assert.equal(evaluateJoinBurst(Array(RAID_LIMIT - 1).fill(1000), 2000).triggered, true);
     assert.equal(evaluateJoinBurst([], 2000).triggered, false);
 
-    console.log('OK: storage, XP, Anti-Nuke eşikleri ve Anti-Raid giriş algılama testleri geçti.');
+    console.log('OK: storage, AutoMod bağlantı/davet/büyük harf/spam testleri, XP, Anti-Nuke ve Anti-Raid testleri geçti.');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
