@@ -1,7 +1,7 @@
 'use strict';
 
 const { EmbedBuilder, AuditLogEvent } = require('discord.js');
-const { emoji } = require('../utils/brand');
+const { emoji, polish } = require('../utils/brand');
 const antiBotLocks = new Set();
 const joinWindows = new Map();
 const raidAlertCooldowns = new Map();
@@ -107,7 +107,7 @@ async function send(guild, client, kind, user) {
     .setDescription('**Kullanıcı:** ' + user.tag + '\n**Kullanıcı ID:** ' + user.id + '\n**Hesap:** <t:' + Math.floor(user.createdTimestamp / 1000) + ':R>')
     .setThumbnail(user.displayAvatarURL({ size: 256 }))
     .setTimestamp();
-  await channel.send({ embeds: [e] }).catch(console.error);
+  await channel.send({ embeds: polish(client, [e]) }).catch(console.error);
 }
 
 async function assignAutoRole(member, client) {
@@ -129,12 +129,12 @@ async function sendWelcomeDM(member,client) {
  const guild=member.guild;
  const e=new EmbedBuilder().setColor(0x58CDBB)
   .setAuthor({name:guild.name,iconURL:guild.iconURL({size:128})||undefined})
-  .setTitle(emoji(member.client, 'cevrimici', '👋')+' Aramıza hoş geldin!')
+  .setTitle(emoji(client, 'cevrimici', '👋')+' Aramıza hoş geldin!')
   .setDescription('Merhaba **'+member.user.username+'**, **'+guild.name+'** topluluğuna katıldığın için mutluyuz.\n\nSunucu kanallarını keşfetmeyi ve kurallara göz atmayı unutma. Güzel vakit geçirmeni dileriz.')
   .addFields({name:'Üye numaran',value:String(guild.memberCount),inline:true},{name:'Discord hesabın',value:'<t:'+Math.floor(member.user.createdTimestamp/1000)+':R>',inline:true})
   .setThumbnail(guild.iconURL({size:256})||member.user.displayAvatarURL({size:256}))
   .setFooter({text:'MARVEX  •  COMMUNITY'}).setTimestamp();
- await member.send({embeds:[e],allowedMentions:{parse:[]}}).catch(()=>{});
+ await member.send({embeds:polish(client,[e]),allowedMentions:{parse:[]}}).catch(()=>{});
 }
 async function notifyGuildJoin(guild,client) {
  const owner=await guild.fetchOwner().catch(()=>null); if(!owner)return;
@@ -144,7 +144,7 @@ async function notifyGuildJoin(guild,client) {
   .setDescription('Kuruluma başlamak için **/panel** komutunu aç. Karşılama mesajı, hoş geldin DM’i, kayıt kanalı, güvenlik ve otomatik moderasyonu aynı ekrandan yönetebilirsin.')
   .addFields({name:'İlk adım',value:'Botun rolünü yönetilecek rollerin üzerine taşı ve gerekli kanal/rol izinlerini ver.'})
   .setFooter({text:guild.name+'  •  MARVEX'}).setTimestamp();
- await owner.send({embeds:[e],allowedMentions:{parse:[]}}).catch(()=>{});
+ await owner.send({embeds:polish(client,[e]),allowedMentions:{parse:[]}}).catch(()=>{});
 }
 
 module.exports = {
