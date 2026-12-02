@@ -36,7 +36,8 @@ function buildPanel(client,guild,page='home') {
    {name:'Anti-Bot',value:cfg.antiBotAktif?'🟢 Etkin':'⚫ Devre dışı',inline:true},
    {name:'Güvenli yetkililer',value:String(Array.isArray(safe)?safe.length:0)+' kullanıcı',inline:true});
   rows.push(new ActionRowBuilder().addComponents(toggle('panel-toggle:'+guild.id+':guardAktif','Guard / Anti-Nuke: '+(cfg.guardAktif?'Açık':'Kapalı'),Boolean(cfg.guardAktif)),toggle('panel-toggle:'+guild.id+':antiBotAktif','Anti-Bot: '+(cfg.antiBotAktif?'Açık':'Kapalı'),Boolean(cfg.antiBotAktif))));
-  rows.push(new ActionRowBuilder().addComponents(new UserSelectMenuBuilder().setCustomId('panel-safe-add:'+guild.id).setPlaceholder('Güvenli yetkili ekle'),new UserSelectMenuBuilder().setCustomId('panel-safe-remove:'+guild.id).setPlaceholder('Güvenli yetkiliyi kaldır')));
+  rows.push(new ActionRowBuilder().addComponents(new UserSelectMenuBuilder().setCustomId('panel-safe-add:'+guild.id).setPlaceholder('Güvenli yetkili ekle')));
+  rows.push(new ActionRowBuilder().addComponents(new UserSelectMenuBuilder().setCustomId('panel-safe-remove:'+guild.id).setPlaceholder('Güvenli yetkiliyi kaldır')));
   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('panel-backup:'+guild.id+':create').setLabel('Sunucu yedeği al').setEmoji('📦').setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId('panel-backup:'+guild.id+':restore').setLabel('Son yedeği geri yükle').setEmoji('♻️').setStyle(ButtonStyle.Danger)));
  } else if(page==='automod') {
   e.setTitle('Otomatik moderasyon').setDescription('İstenmeyen spam, bağlantı, Discord daveti ve aşırı büyük harf mesajlarını otomatik denetle.').addFields(
