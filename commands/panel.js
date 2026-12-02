@@ -100,12 +100,30 @@ async function handle(i,client) {
   await client.storage.set(gid,'guvenliKisiler',next); return i.update(buildPanel(client,i.guild,'security'));
  }
  if(kind==='panel-backup') {
+  if(key==='restore') {
+   const row=new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('panel-backup-confirm:'+gid+':'+i.user.id).setLabel('Evet, yedeği geri yükle').setEmoji(emoji(client,'taklit','♻️')).setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId('panel-backup-cancel:'+gid+':'+i.user.id).setLabel('Vazgeç').setStyle(ButtonStyle.Secondary)
+   );
+   return i.reply({content:'⚠️ **Geri yükleme onayı**\nBu işlem sunucudaki mevcut rol ve kanal ayarlarını değiştirebilir. Yalnızca güvendiğin, doğru sunucuya ait yedeği uygula. Onaylamadan önce emin ol.',components:[row],ephemeral:true});
+  }
   await i.deferUpdate();
-  try {
-   if(key==='create') { const snap=await backup.create(i.guild); await i.followUp({content:'📦 Yedek tamamlandı: '+snap.roles.length+' rol, '+snap.channels.length+' kanal.',ephemeral:true}); }
-   else if(key==='restore') { const r=await backup.restore(i.guild); await i.followUp({content:'♻️ Geri yükleme: '+(r.roles+r.updatedRoles)+' rol ('+r.updatedRoles+' güncellendi), '+(r.channels+r.updatedChannels)+' kanal ('+r.updatedChannels+' güncellendi); hata: '+r.errors.length,ephemeral:true}); }
-  } catch(err) { await i.followUp({content:'Yedek işlemi başarısız: '+String(err.message||err).slice(0,400),ephemeral:true}); }
+  try { const snap=await backup.create(i.guild); await i.followUp({content:'📦 Yedek tamamlandı: '+snap.roles.length+' rol, '+snap.channels.length+' kanal.',ephemeral:true}); }
+  catch(err) { await i.followUp({content:'Yedek işlemi başarısız: '+String(err.message||err).slice(0,400),ephemeral:true}); }
   return i.editReply(buildPanel(client,i.guild,'security'));
+ }
+ if(kind==='panel-backup-cancel') {
+  if(key!==i.user.id) return i.reply({content:'Bu onay sana ait değil.',ephemeral:true});
+  return i.update({content:'İşlem iptal edildi.',components:[]});
+ }
+ if(kind==='panel-backup-confirm') {
+  if(key!==i.user.id) return i.reply({content:'Bu onay sana ait değil.',ephemeral:true});
+  await i.update({content:'♻️ Yedek doğrulanıyor ve kurtarma başlatılıyor…',components:[]});
+  try {
+   const r=await backup.restore(i.guild);
+   await i.followUp({content:'♻️ Geri yükleme tamamlandı. '+(r.roles+r.updatedRoles)+' rol, '+(r.channels+r.updatedChannels)+' kanal işlendi. Hata: '+r.errors.length+(r.errors.length?'\\n'+r.errors.slice(0,5).join('\\n'):'') ,ephemeral:true});
+  } catch(err) { await i.followUp({content:'Yedek işlemi başarısız: '+String(err.message||err).slice(0,400),ephemeral:true}); }
+  return;
  }
  return i.reply({content:'Panel işlemi tanınmadı.',ephemeral:true});
 }
