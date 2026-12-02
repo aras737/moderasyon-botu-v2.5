@@ -5,16 +5,16 @@ const { AuditLogEvent } = require('discord.js');
 // Thresholds are per action, not a combined counter. This prevents five unrelated,
 // legitimate moderation actions from being treated as one nuke attack.
 const ACTION_RULES = new Map([
-  [AuditLogEvent.ChannelDelete, { label: 'Kanal silme', limit: 2, windowMs: 10000 }],
-  [AuditLogEvent.RoleDelete, { label: 'Rol silme', limit: 2, windowMs: 10000 }],
-  [AuditLogEvent.WebhookDelete, { label: 'Webhook silme', limit: 3, windowMs: 10000 }],
-  [AuditLogEvent.WebhookCreate, { label: 'Webhook oluşturma', limit: 3, windowMs: 10000 }],
-  [AuditLogEvent.RoleUpdate, { label: 'Rol değiştirme', limit: 3, windowMs: 10000 }],
-  [AuditLogEvent.ChannelUpdate, { label: 'Kanal değiştirme', limit: 4, windowMs: 10000 }],
+  [AuditLogEvent.ChannelDelete, { label: 'Kanal silme', limit: 3, windowMs: 15000 }],
+  [AuditLogEvent.RoleDelete, { label: 'Rol silme', limit: 3, windowMs: 15000 }],
+  [AuditLogEvent.WebhookDelete, { label: 'Webhook silme', limit: 4, windowMs: 15000 }],
+  [AuditLogEvent.WebhookCreate, { label: 'Webhook oluşturma', limit: 4, windowMs: 15000 }],
+  [AuditLogEvent.RoleUpdate, { label: 'Rol değiştirme', limit: 4, windowMs: 15000 }],
+  [AuditLogEvent.ChannelUpdate, { label: 'Kanal değiştirme', limit: 5, windowMs: 15000 }],
   [AuditLogEvent.ChannelCreate, { label: 'Kanal oluşturma', limit: 5, windowMs: 10000 }],
   [AuditLogEvent.RoleCreate, { label: 'Rol oluşturma', limit: 5, windowMs: 10000 }],
-  [AuditLogEvent.MemberBanAdd, { label: 'Üye yasaklama', limit: 4, windowMs: 10000 }],
-  [AuditLogEvent.MemberKick, { label: 'Üye atma', limit: 4, windowMs: 10000 }],
+  [AuditLogEvent.MemberBanAdd, { label: 'Üye yasaklama', limit: 5, windowMs: 15000 }],
+  [AuditLogEvent.MemberKick, { label: 'Üye atma', limit: 5, windowMs: 15000 }],
   [AuditLogEvent.EmojiDelete, { label: 'Emoji silme', limit: 3, windowMs: 10000 }],
   [AuditLogEvent.StickerDelete, { label: 'Çıkartma silme', limit: 3, windowMs: 10000 }],
   [AuditLogEvent.MessageBulkDelete, { label: 'Toplu mesaj silme', limit: 3, windowMs: 10000 }]
@@ -33,7 +33,10 @@ function evaluateBurst(previous, now, rule) {
 function isTrusted(guild, client, executorId) {
   if ([guild.ownerId, client.user?.id, process.env.BOT_OWNER_ID].filter(Boolean).includes(executorId)) return true;
   const safe = client.storage.get(guild.id, 'guvenliKisiler', []);
-  return Array.isArray(safe) && safe.includes(executorId);
+  if(Array.isArray(safe)&&safe.includes(executorId))return true;
+  const safeRoles=client.storage.get(guild.id,'guvenliRoller',[]);
+  const member=guild.members.cache.get(executorId);
+  return Array.isArray(safeRoles)&&!!member&&member.roles.cache.some(role=>safeRoles.includes(role.id));
 }
 
 async function notify(guild, client, message) {
