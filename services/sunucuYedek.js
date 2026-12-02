@@ -62,4 +62,4 @@ async function restore(guild){
  }
  return report;
 }
-module.exports={create,restore};
+module.exports={create,restore,overwritePayload};
