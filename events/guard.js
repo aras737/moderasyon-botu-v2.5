@@ -52,6 +52,8 @@ async function audit(entry, guild, client) {
   if (!rule || !entry.executorId || isTrusted(guild, client, entry.executorId)) return;
 
   const now = Date.now();
+  if (windows.size > 5000) for (const [k, times] of windows) if (!times.length || now - times[times.length - 1] > 60000) windows.delete(k);
+  if (cooldowns.size > 5000) for (const [k, until] of cooldowns) if (until <= now) cooldowns.delete(k);
   // Discord may deliver the same audit entry through retries; process it only once.
   if (entry.id && seenEntries.has(entry.id)) return;
   if (entry.id) {
