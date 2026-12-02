@@ -2,7 +2,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { reply, COLORS, emoji } = require('../utils/brand');
 const GROUPS = [
- {title:'MODERASYON',icon:'koruma1',fallback:'⚖️',names:['ban','banlist','kick','mute','unmute','uyar','uyarilar','uyari-sil','sicil','sil','kilit','yavasmod']},
+ {title:'MODERASYON',icon:'koruma1',fallback:'',names:['ban','banlist','kick','mute','unmute','uyar','uyari-sil','sicil','sil','kilit','yavasmod']},
  {title:'TOPLULUK',icon:'n_id',fallback:'✦',names:['destek','oneri','cekilis','duyuru']},
  {title:'SEVİYE',icon:'elner_tarih',fallback:'🏆',names:['seviye','liderlik']},
  {title:'BİLGİ',icon:'kagit',fallback:'◈',names:['panel','ping','istatistik','sunucu-bilgi','kullanici-bilgi','yardim']}

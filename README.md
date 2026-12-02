@@ -1,30 +1,34 @@
 # MARVEX — Discord Sunucu Yönetimi
 
-MARVEX, discord.js v14 tabanlı Türkçe moderasyon ve topluluk yönetim botudur. Sunucu ayarları tek bir **/panel** ekranından yönetilir.
+MARVEX, discord.js v14 tabanlı Türkçe moderasyon ve topluluk botudur. Sunucu ayarları **/panel** içindedir.
 
-## Yönetim merkezi
-- Karşılama: Yeni üyelere otomatik hoş geldin DM’i, karşılama kanalı ve otomatik rol.
-- Kayıtlar: Moderasyon, üye değişiklikleri ve güvenlik olaylarının tek kayıt kanalında toplanması.
-- Güvenlik: Guard, Anti-Bot, güvenli yetkili listesi ve sunucu yedeği.
-- AutoMod: Spam, bağlantı, Discord daveti ve aşırı büyük harf filtreleri.
-- Ses odaları: Üye tetikleyici kanala katılınca kişisel oda oluşturma ve boş odaları temizleme.
+## Panel
+- Karşılama: katılma ve ayrılma mesajı, hoş geldin DM’i, otomatik rol, yeni hesap karantinası.
+- Kayıtlar: moderasyon, rol, mesaj ve güvenlik olayları.
+- Güvenlik: Guard, Anti-Bot, güvenli liste ve yedek. Guard, güvenli liste ve geri yükleme yalnızca sunucu sahibine açıktır.
+- AutoMod: bağlantı, Discord daveti, etiket, flood, zararlı içerik, isteğe bağlı spam ve büyük harf.
+- Topluluk: öneri kanalı ve destek rolü.
+- Ses: geçici oda. Üye başkalarını taşıyamaz.
 
-Ayar komutlarının tamamı /panel içine taşınır. Moderasyon (/ban, /kick, /mute, /unmute, /uyar, /sicil) ve topluluk (/destek, /cekilis, /duyuru, /oneri) komutları ayrı tutulur.
+Moderasyon komutları ayrı durur. Tekrarlayan `/uyarilar` ve `/oneri kanal` kaldırıldı; sicil ve panel aynı işi görür.
+
+## Kalıcı veri
+Bot bellekte çalışır ve her değişikliği kaydeder. `DATABASE_URL` varsa PostgreSQL kaynağıdır; yeniden başlatma ve deploy kayıtları silmez. Adres yoksa `DATA_DIR` içindeki dosya kullanılır. Bu depo ücretli Render kaynağı açmaz.
+
+Güncel maliyet, açmadan önce:
+- Render ücretsiz web: disk kalıcı değil, veri gider.
+- Render ücretsiz Postgres: 1 GB, 30 gün sonra silinir. Üretim için uygun değil.
+- Render Postgres başlangıç: yaklaşık 6 USD/ay. Kalıcı disk yalnızca ücretli instance üzerinde, yaklaşık 7 USD/ay + 0.25 USD/GB.
+- Ücretsiz kalıcı yol: Neon veya Supabase Postgres adresini `DATABASE_URL` olarak vermek. Bu depo o kaynağı kendisi açmaz.
 
 ## Kurulum
-1. Node.js 20 kullan.
-2. npm install
-3. Ortam değişkenlerine TOKEN ekle.
-4. npm run check
-5. npm start
+1. Node.js 20 veya üzeri.
+2. `npm install`
+3. `.env` içine `TOKEN` ve varsa `DATABASE_URL`.
+4. `npm run check`
+5. `npm start`
 
-## Ortam değişkenleri
-- TOKEN: Discord bot tokenı; gizli tutulmalı.
-- BOT_OWNER_ID: Bot sahibinin Discord kullanıcı ID'si; güvenlik uyarıları bu hesaba da DM gönderir.
-- DATA_DIR: Kalıcı veri klasörü; Render'da kalıcı disk bağlanmalıdır.
-
-## Discord Developer Portal
-Üye giriş/çıkış, otomatik rol ve Anti-Bot için Server Members Intent; mesaj filtreleri ve XP için Message Content Intent etkin olmalıdır.
+Message Content ve Server Members intentleri açık olmalıdır. Bot rolü yönetilecek rollerin üzerinde durmalıdır.
 
 ## Güvenlik
-Guard eşik tabanlı Anti-Nuke denetimi uygular. Anti-Raid toplu katılımı algılar ve yöneticilere bildirir; otomatik toplu üye atma yapmaz. Kurtarma yalnızca kaydedilmiş yedekteki ve Discord API ile yeniden oluşturulabilen öğeleri kapsar. Botun rolünü gerekli yönetim rollerinin üzerine taşı ve yalnızca ihtiyaç duyulan izinleri ver.
+Anti-Nuke renk veya konu değişimini saldırı saymaz. Yönetici yetkisi verme ve bot ekleme rolleri alır; toplu kanal veya rol silme yasaklar. Anti-Raid yalnızca uyarır, toplu atmaz. Yedek geri yüklemesi sunucu sahibi, tek kullanımlık onay, sağlama ve sunucu kimliği olmadan çalışmaz. Küçülen otomatik yedek karantinaya alınır ve önceki güvenli yedeğin üzerine yazılmaz. Saldırı sırasında otomatik yedek 30 dakika donar.
