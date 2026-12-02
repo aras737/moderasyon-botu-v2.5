@@ -146,19 +146,25 @@ async function notifyGuildJoin(guild, client) {
   const e = new EmbedBuilder().setColor(COLORS.dark).setAuthor({ name: 'MARVEX  /  CONTROL CENTER', iconURL: client.user.displayAvatarURL() }).setTitle('MARVEX sunucuna katıldı').setDescription('Kuruluma başlamak için **/panel** komutunu aç. Karşılama mesajı, hoş geldin DM’i, kayıt kanalı, güvenlik ve otomatik moderasyonu aynı ekrandan yönetebilirsin.').addFields({ name: 'İlk adım', value: 'Botun rolünü yönetilecek rollerin üzerine taşı ve gerekli kanal/rol izinlerini ver.' }, { name: 'Kalıcı kayıt', value: 'Ayar, XP ve sicil için PostgreSQL bağlantısı (`DATABASE_URL`) tanımlanmalıdır. Ücretsiz Render diski kalıcı değildir.' }).setFooter({ text: guild.name + '  •  MARVEX' }).setTimestamp();
   await owner.send({ embeds: polish(client, [e]), allowedMentions: { parse: [] } }).catch(() => {});
 }
+async function safeStep(name, step) {
+  try { await step(); }
+  catch (error) { console.error('[MARVEX] Katılma adımı başarısız (' + name + '):', error?.message || error); }
+}
 module.exports = {
   join: async (member, client) => {
-    await detectRaid(member, client);
-    await antiBot(member, client);
-    await assignAutoRole(member, client);
-    await sendWelcomeDM(member, client);
-    await send(member.guild, client, 'join', member.user);
-    const days = accountDays(member.user.createdTimestamp, Date.now());
-    await logs.emit(member.guild, client, 'Üye katıldı', (member.user.tag || member.user.id) + '\n`' + member.user.id + '`' + (days == null ? '' : '\nHesap yaşı: ' + days + ' gün'), 'success');
+    await safeStep('raid', () => detectRaid(member, client));
+    await safeStep('antiBot', () => antiBot(member, client));
+    await safeStep('autoRole', () => assignAutoRole(member, client));
+    await safeStep('welcomeDM', () => sendWelcomeDM(member, client));
+    await safeStep('joinMessage', () => send(member.guild, client, 'join', member.user));
+    await safeStep('joinLog', () => {
+      const days = accountDays(member.user.createdTimestamp, Date.now());
+      return logs.emit(member.guild, client, 'Üye katıldı', (member.user.tag || member.user.id) + '\n`' + member.user.id + '`' + (days == null ? '' : '\nHesap yaşı: ' + days + ' gün'), 'success');
+    });
   },
   leave: async (member, client) => {
-    await send(member.guild, client, 'leave', member.user);
-    await logs.emit(member.guild, client, 'Üye ayrıldı', (member.user?.tag || member.user?.id || 'bilinmeyen') + '\n`' + (member.id || member.user?.id || '?') + '`', 'danger');
+    await safeStep('leaveMessage', () => send(member.guild, client, 'leave', member.user));
+    await safeStep('leaveLog', () => logs.emit(member.guild, client, 'Üye ayrıldı', (member.user?.tag || member.user?.id || 'bilinmeyen') + '\n`' + (member.id || member.user?.id || '?') + '`', 'danger'));
   },
   guildJoin: notifyGuildJoin,
   evaluateJoinBurst,

@@ -68,9 +68,10 @@ function classifyContent(content, config = {}) {
   return null;
 }
 function evaluateSpam(previous, now, content) {
+  const sliced = String(content || '').slice(0, 500);
   const rows = previous.filter(row => now - row.time < WINDOW_MS);
-  rows.push({ time: now, content: String(content || '').slice(0, 500) });
-  const duplicates = rows.filter(row => row.content === content).length;
+  rows.push({ time: now, content: sliced });
+  const duplicates = rows.filter(row => row.content === sliced).length;
   return { rows, triggered: rows.length >= SPAM_LIMIT || duplicates >= DUPLICATE_LIMIT, count: rows.length, duplicateCount: duplicates };
 }
 function prune(now) {

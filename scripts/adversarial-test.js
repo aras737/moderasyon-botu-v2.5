@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { AuditLogEvent, ChannelType, PermissionFlagsBits } = require('discord.js');
+const { AuditLogEvent, ChannelType, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'marvex-adversarial-'));
 delete process.env.DATABASE_URL;
@@ -22,6 +22,7 @@ function scenario(name, fn) {
   const backup = require('../services/sunucuYedek');
   const guard = require('../events/guard');
   const automod = require('../events/automod');
+  const xp = require('../events/xp');
   const member = require('../events/member');
   const permissions = require('../utils/permissions');
   const giveaway = require('../events/giveaway');
@@ -240,6 +241,33 @@ function scenario(name, fn) {
     await automod.handle(message, client);
   });
 
+  await scenario('AM-10 (SPAM-2): 600 karakterlik tekrarlı mesaj duplicateCount üretir', async () => {
+    const long = 'x'.repeat(600);
+    let rows = [];
+    for (let n = 0; n < 4; n++) rows = automod.evaluateSpam(rows, 3000 + n, long).rows;
+    const out = automod.evaluateSpam(rows, 3010, long);
+    assert.equal(out.triggered, true, 'triggered false kaldı');
+    assert.equal(out.duplicateCount >= 1, true, 'duplicateCount: ' + out.duplicateCount);
+  });
+
+  await scenario('XP-1: linkKanal kanalında link paylaşımı XP kazandırır', async () => {
+    const guild = makeGuild('g-xp1', { automod: { link: true, invite: true }, linkKanal: 'c-link' });
+    const client = makeClient(guild);
+    const message = { guild, author: { bot: false, id: 'u-xp1' }, content: 'https://example.com', channel: { id: 'c-link', send: async () => ({}) } };
+    await xp.handle(message, client);
+    const xpData = client.storage.get('g-xp1', 'xpData') || {};
+    assert.equal((xpData['u-xp1'] || {}).total > 0, true, 'XP verisi: ' + JSON.stringify(xpData));
+  });
+
+  await scenario('XP-2: linkKanal dışında link içeren mesaj XP kazandırmaz', async () => {
+    const guild = makeGuild('g-xp2', { automod: { link: true, invite: true }, linkKanal: 'c-link' });
+    const client = makeClient(guild);
+    const message = { guild, author: { bot: false, id: 'u-xp2' }, content: 'https://example.com', channel: { id: 'c-diger', send: async () => ({}) } };
+    await xp.handle(message, client);
+    const xpData = client.storage.get('g-xp2', 'xpData') || {};
+    assert.equal(xpData['u-xp2'], undefined, 'engellenen mesaj XP verdi: ' + JSON.stringify(xpData));
+  });
+
   // ============ 4. SUNUCU YEDEK ============
   await scenario('BK-1: checksum manipülasyonu — rol listesi değiştirilmiş yedek reddedilir', async () => {
     const guildId = 'g-bk1';
@@ -429,6 +457,20 @@ function scenario(name, fn) {
     assert.equal(await giveaway.finish(guild, data, client, true), false);
   });
 
+  await scenario('GV-5: bitiş embedindeki katılımcı sayısı tekil (deduped) gösterilir', async () => {
+    const guild = makeGuild('g-gv5', {});
+    const client = makeClient(guild);
+    const ch = makeChannel('c1', guild);
+    guild.channels.cache.set('c1', ch);
+    let edited = null;
+    ch.messages.fetch = async () => ({ embeds: [], edit: async payload => { edited = payload; } });
+    const data = { messageId: 'm1', channelId: 'c1', guildId: 'g-gv5', entries: ['a', 'a', 'b'], winners: 1, endAt: Date.now() - 1000 };
+    await giveaway.finish(guild, data, client, true);
+    assert.ok(edited, 'embed düzenlenmedi');
+    const description = EmbedBuilder.from(edited.embeds[0]).toJSON().description || '';
+    assert.ok(description.includes('**Katılımcı:** 2'), 'katılımcı sayısı hatalı: ' + description);
+  });
+
   // ============ 7. PANEL / BUTTONS ============
   await scenario('PN-1: panel handle — guildId uyuşmayan buton reddedilir', async () => {
     const panel = require('../commands/panel');
@@ -517,6 +559,29 @@ function scenario(name, fn) {
     assert.equal(buttons.canCloseTicket({ userId: 'u2', ownerId: null, isStaff: false, mapped: false }), false);
   });
 
+  await scenario('BT-2: öneri kararı — 25 alan dolu embedde addFields patlamaz, karar rengi uygulanır', async () => {
+    const guild = makeGuild('g-bt2', {});
+    const client = makeClient(guild);
+    const fullEmbed = new EmbedBuilder().setTitle('Öneri');
+    for (let n = 0; n < 25; n++) fullEmbed.addFields({ name: 'Alan' + n, value: 'değer' });
+    let updated = null;
+    const i = {
+      guildId: 'g-bt2',
+      guild,
+      user: { id: 'yetkili', tag: 'yetkili' },
+      memberPermissions: { has: () => true },
+      customId: 'suggest-approve:g-bt2',
+      message: { id: 'm1', embeds: [fullEmbed] },
+      reply: async () => {},
+      update: async payload => { updated = payload; }
+    };
+    await buttons(i, client);
+    assert.ok(updated, 'update çağrılmadı');
+    const json = EmbedBuilder.from(updated.embeds[0]).toJSON();
+    assert.equal(json.fields.length, 25, 'alan sayısı: ' + json.fields.length);
+    assert.equal(json.color, 0x35B779, 'renk: ' + json.color);
+  });
+
   // ============ 8. MEMBER / ANTI-RAID ============
   await scenario('MB-1: eşik sınırı — RAID_LIMIT-1 katılım uyarı üretmez, RAID_LIMIT üretir', async () => {
     assert.equal(member.evaluateJoinBurst(Array(member.RAID_LIMIT - 2).fill(Date.now()), Date.now()).triggered, false);
@@ -537,6 +602,23 @@ function scenario(name, fn) {
     normal.guild = { id: 'g' };
     assert.equal(member.blockedRole(normal), false);
     assert.equal(member.blockedRole(null), true);
+  });
+
+  await scenario('MB-4: join zinciri — tek adım hatası sonraki adımları atlatmaz', async () => {
+    const guild = makeGuild('g-mb4', { minAccountDays: 7 });
+    guild.iconURL = () => null;
+    const client = makeClient(guild);
+    const origGet = client.storage.get.bind(client.storage);
+    client.storage.get = (gid, key, def) => {
+      if (key === 'minAccountDays') throw new Error('depo hatası (simüle)');
+      return origGet(gid, key, def);
+    };
+    let dmSent = 0;
+    const mem = makeMember('u-mb4', guild);
+    mem.user.displayAvatarURL = () => 'https://cdn.example/avatar.png';
+    mem.send = async () => { dmSent++; };
+    await member.join(mem, client);
+    assert.equal(dmSent, 1, 'hoş geldin DM adımı atlandı, dmSent=' + dmSent);
   });
 
   // ============ 9. BRAND / EMBED ============

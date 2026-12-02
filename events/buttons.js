@@ -43,7 +43,9 @@ async function onInteraction(i, client) {
     if (!i.memberPermissions?.has(PermissionFlagsBits.ManageMessages) && !i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) && i.user.id !== i.guild.ownerId) return i.reply({ content: 'Önerileri değerlendirmek için Mesajları Yönet veya Sunucuyu Yönet yetkisi gerekir.', ephemeral: true });
     if (!i.message.embeds[0]) return i.reply({ content: 'Öneri mesajı okunamadı.', ephemeral: true });
     const approved = kind === 'suggest-approve';
-    const updated = EmbedBuilder.from(i.message.embeds[0]).setColor(approved ? 0x35B779 : 0xE05252).addFields({ name: 'Karar', value: (approved ? 'Kabul edildi' : 'Reddedildi') + ' • ' + i.user.tag });
+    const fieldCount = i.message.embeds[0].fields?.length ?? i.message.embeds[0].data?.fields?.length ?? 0;
+    const updated = EmbedBuilder.from(i.message.embeds[0]).setColor(approved ? 0x35B779 : 0xE05252);
+    if (fieldCount < 25) updated.addFields({ name: 'Karar', value: (approved ? 'Kabul edildi' : 'Reddedildi') + ' • ' + i.user.tag });
     return i.update({ embeds: polish(client, [updated]), components: [] });
   }
   if (kind === 'ticket-open') {

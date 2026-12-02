@@ -5,7 +5,8 @@ const cooldowns = new Map();
 function needed(level) { return 100 + (level * level * 35); }
 async function handle(message, client) {
   if (!message.guild || message.author.bot || !message.content?.trim()) return;
-  const config = client.storage.get(message.guild.id, 'automod', {}) || {};
+  const config = { ...(client.storage.get(message.guild.id, 'automod', {}) || {}) };
+  if (message.channel.id === client.storage.get(message.guild.id, 'linkKanal')) config.link = false;
   if (classifyContent(message.content, config)) return;
   const key = message.guild.id + ':' + message.author.id;
   const now = Date.now();
