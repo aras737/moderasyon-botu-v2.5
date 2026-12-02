@@ -1,94 +1,36 @@
-# MARVEX — Discord Moderasyon ve Güvenlik Botu
+# MARVEX — Discord Sunucu Yönetimi
 
-MARVEX; Anti-Raid / Anti-Nuke koruması, Anti-Bot savunması, otomatik sunucu
-yedeği, gelişmiş log, giriş/çıkış, destek talebi (ticket), geçici ses odaları
-ve eksiksiz moderasyon komutları sunan Discord.js v14 botudur.
+MARVEX, discord.js v14 tabanlı Türkçe moderasyon ve topluluk botudur. Sunucu ayarları **/panel** içindedir.
+
+## Panel
+- Karşılama: katılma ve ayrılma mesajı, hoş geldin DM’i, otomatik rol, yeni hesap karantinası.
+- Kayıtlar: moderasyon, rol, mesaj ve güvenlik olayları.
+- Güvenlik: Guard, Anti-Bot, güvenli liste ve yedek. Guard, güvenli liste ve geri yükleme yalnızca sunucu sahibine açıktır.
+- AutoMod: bağlantı, Discord daveti, etiket, flood, zararlı içerik, isteğe bağlı spam ve büyük harf.
+- Topluluk: öneri kanalı ve destek rolü.
+- Ses: geçici oda. Üye başkalarını taşıyamaz.
+
+Moderasyon komutları ayrı durur. Tekrarlayan `/uyarilar` ve `/oneri kanal` kaldırıldı; sicil ve panel aynı işi görür.
+
+## Kalıcı veri
+Bot bellekte çalışır ve her değişikliği kaydeder. `DATABASE_URL` varsa PostgreSQL kaynağıdır; yeniden başlatma ve deploy kayıtları silmez. Adres yoksa `DATA_DIR` içindeki dosya kullanılır. Bu depo ücretli Render kaynağı açmaz.
+
+Güncel maliyet, açmadan önce:
+- Render ücretsiz web: disk kalıcı değil, veri gider.
+- Render ücretsiz Postgres: 1 GB, 30 gün sonra silinir. Üretim için uygun değil.
+- Render Postgres başlangıç: yaklaşık 6 USD/ay. Kalıcı disk yalnızca ücretli instance üzerinde, yaklaşık 7 USD/ay + 0.25 USD/GB.
+- Ücretsiz kalıcı yol: Neon veya Supabase Postgres adresini `DATABASE_URL` olarak vermek. Bu depo o kaynağı kendisi açmaz.
 
 ## Kurulum
+1. Node.js 20 veya üzeri.
+2. `npm install`
+3. `.env` içine `TOKEN` ve varsa `DATABASE_URL`.
+4. `npm run check`
+5. `npm start`
 
-```bash
-cp .env.example .env   # TOKEN ve BOT_OWNER_ID değerlerini doldur
-npm ci
-npm run check          # sözdizimi + statik + storage testleri
-npm start
-```
+Message Content ve Server Members intentleri açık olmalıdır. Bot rolü yönetilecek rollerin üzerinde durmalıdır.
 
-Gerekli Node.js sürümü: **20.x**
+## Güvenlik
+Anti-Nuke renk veya konu değişimini saldırı saymaz. Yönetici yetkisi verme ve bot ekleme rolleri alır; toplu kanal veya rol silme yasaklar. Anti-Raid yalnızca uyarır, toplu atmaz. Yedek geri yüklemesi sunucu sahibi, tek kullanımlık onay, sağlama ve sunucu kimliği olmadan çalışmaz. Küçülen otomatik yedek karantinaya alınır ve önceki güvenli yedeğin üzerine yazılmaz. Saldırı sırasında otomatik yedek 30 dakika donar.
 
-## Ortam Değişkenleri
-
-| Değişken | Zorunlu | Açıklama |
-|---|---|---|
-| `TOKEN` | ✅ | Discord bot token'ı |
-| `BOT_OWNER_ID` | önerilir | Açılış bildirimi ve Guard müdahale raporlarının DM ile gittiği hesap |
-| `DATA_DIR` | opsiyonel | Kalıcı veri dizini (Render'da Persistent Disk bağlıysa `/var/data`) |
-| `PORT` | opsiyonel | Sağlık sunucusu portu (Render otomatik sağlar) |
-
-## Güvenlik Sistemleri
-
-### Anti-Raid / Anti-Nuke (Guard) — `events/korumasistemleri.js` 🔒
-**KORUMALI DOSYA** — içerik birebir korunur, izinsiz değiştirilemez.
-- Denetim kaydı (audit log gateway) tabanlı izleme: kanal/rol oluşturma-silme-düzenleme,
-  ban, kick, webhook, emoji/çıkartma silme, toplu mesaj silme, otomatik moderasyon kuralları…
-- **1 saniyede 5 korumalı işlem** eşiği aşıldığında: saldırganı uzaklaştırır (ban → kick),
-  son güvenli yedekten sunucuyu geri yükler, saldırı artığı kanal/rolleri temizler.
-- Guard açık sunucularda 60 saniyede bir otomatik yedek alır.
-- Sunucu sahibine ve `BOT_OWNER_ID` hesabına DM raporu + log kanalına yönetici etiketli bildirim.
-- `/koruma ac` ile aktifleşir. Bot rolünü yönetici rollerin **üzerine** taşımayı unutma.
-
-### Sunucu Yedekleme — `services/sunucuYedek.js` 🔒
-**KORUMALI DOSYA** — içerik birebir korunur, izinsiz değiştirilemez.
-- Rolleri, kanalları, izinleri, kategori ilişkilerini, forum etiketlerini yedekler.
-- Geri yükleme: eksikleri yeniden oluşturur, mevcutları düzeltir, sıraları korur,
-  2 saat içinde alınmış yedeklerde saldırı artıklarını temizler.
-
-### Anti-Bot — `events/antibot.js`
-- Sahip dışı bir yetkili bot eklediğinde bot geçici çıkarılır; sunucu sahibine
-  DM ile karar paneli gider (güvenli listeye al / reddet+yasakla).
-- Denetim kaydı doğrulanamazsa yanlış kişiye işlem yapılmaz.
-
-## Komutlar
-
-| Komut | Yetki | Açıklama |
-|---|---|---|
-| `/koruma ac / kapat / durum / yedek-al` | Yönetici | Anti-Raid/Anti-Nuke sistemi |
-| `/ban` | Üyeleri Yasakla | Üye yasaklama (mesaj silme seçeneğiyle) |
-| `/banlist` | Üyeleri Yasakla | Yasaklı listesi (sayfalı) |
-| `/kick` | Üyeleri At | Üye atma |
-| `/mute` | Üyeleri Sustur | Zaman aşımı (1dk–28g) |
-| `/unmute` | Üyeleri Sustur | Susturma kaldırma |
-| `/sil` | Mesajları Yönet | Toplu mesaj silme (2–100) |
-| `/log kanal / durum / kapat / ses` | Yönetici | Gelişmiş log sistemi |
-| `/giris-cikis kanal / kapat / durum` | Yönetici | Giriş/çıkış mesajları |
-| `/destek kur / ekle` | Yönetici | Ticket sistemi |
-| `/ses-paneli kur / kapat / durum` | Yönetici | Geçici ses odaları |
-| `/duyuru` | Sunucuyu Yönet | Embed duyuru |
-| `/sunucu-bilgi`, `/kullanici-bilgi` | — | Bilgi komutları |
-| `/datastore liste / sil` | Yönetici | Veri ayarları yönetimi |
-| `/ping` | — | Gecikme/durum |
-
-## Render'a Dağıtım
-
-1. Bu depoyu GitHub'a push et (main dalı).
-2. Render'da **New → Web Service** → depoyu bağla. `render.yaml` hazır yapılandırmayı sağlar.
-3. Ortam değişkenlerini ekle: `TOKEN`, `BOT_OWNER_ID` (ve ücretli disk varsa `DATA_DIR=/var/data`).
-4. Build: `npm ci && npm run check` — Start: `npm start` — Health check: `/health`.
-
-> ⚠️ Render **free** planda dosya sistemi kalıcı değildir; yeniden deploy/restart/uyku sonrası
-> `data/storage.json` sıfırlanabilir (ayarlar + Guard kurtarma yedeği dahil). Kalıcılık için
-> ücretli plana **Persistent Disk** ekleyip `DATA_DIR=/var/data` ayarla.
-
-## Veri Modeli
-
-Tüm veri `data/storage.json` içinde (veya `DATA_DIR`):
-- **Ayarlar** (`utils/db` arayüzü): `guardAktif`, `guardYedekBloke`, `guvenliBotlar`,
-  `logKanal`, `sesLog`, `girisCikisKanal`, `destekKanal`, `destekKategori`, `sesPanelKanal`, …
-- **Sunucu verisi**: destek talebi kayıtları, geçici ses odası eşlemeleri.
-- Yazmalar kuyruklu ve atomik (`.tmp` + `rename`); kapanışta `flushQueuedLogs()` zorlanır.
-
-## Geliştirme Akışı
-
-- Kod değişiklikleri `develop` dalında yapılır; `npm run check` ve CI (GitHub Actions)
-  başarılı olmadan `main`'e birleştirilmez.
-- `events/korumasistemleri.js` ve `services/sunucuYedek.js` **korumalıdır**; yalnızca
-  depo sahibinin açık yazılı izniyle değiştirilebilir.
+AutoMod, `.zip`, `.mov` ve `.cam` takma üst alan adlarını ve punycode (`xn--`) homoglif alan adlarını bağlantı sayar. Yedek dosyasına yazabilen bir saldırganı da engellemek için `MARVEX_BACKUP_SECRET` tanımlayabilirsin; tanımlıyken yedekler HMAC-SHA256 ile imzalanır ve imzasız veya imzası bozuk yedek geri yüklenmez. Secret'ı değiştirirsen eski yedekler imza eşleşmez.

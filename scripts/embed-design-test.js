@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {EmbedBuilder}=require('discord.js');
+const brand=require('../utils/brand');
+const custom=new EmbedBuilder().setAuthor({name:'MARVEX • GÜVENLİK MERKEZİ'}).setTitle('Koruma durumu').setFooter({text:'Özel güvenlik footerı'});
+const polished=brand.polish({user:null},custom)[0].toJSON();
+assert.equal(polished.author.name,'MARVEX • GÜVENLİK MERKEZİ');
+assert.equal(polished.footer.text,'Özel güvenlik footerı');
+assert.ok(polished.color);assert.ok(polished.timestamp);
+const plain=brand.polish({user:null},new EmbedBuilder().setTitle('Test'))[0].toJSON();
+assert.equal(plain.author,undefined);assert.equal(plain.footer,undefined);
+console.log('OK: Özel embed tasarımı korunuyor; tekrarlanan marka başlığı kaldırıldı.');

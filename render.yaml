@@ -1,0 +1,27 @@
+# Ücretli kaynak bilerek tanımlanmadı.
+# Ücretsiz web servisinin diski kalıcı değildir. DATABASE_URL boşsa XP, sicil,
+# ticket ve ayarlar yeniden başlatma veya deploy sonrası silinir.
+# Render Postgres ücretsiz planı 30 gün sonra silinir. Kalıcı ücretli taban
+# yaklaşık 6 USD/ay veritabanı veya 7 USD/ay instance + 0.25 USD/GB disktir.
+# Ücretsiz kalıcı seçenek: Neon veya Supabase Postgres adresini DATABASE_URL olarak yapıştır.
+services:
+  - type: web
+    name: marvex
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run check
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: TOKEN
+        sync: false
+      - key: BOT_OWNER_ID
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATA_DIR
+        value: ./data
+      - key: DATA_DIR_DURABLE
+        value: "false"
