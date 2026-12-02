@@ -26,8 +26,12 @@ const path = require('node:path');
     assert.equal(storage.getCases('guild-test').length, 1);
 
     const { classifyContent, evaluateSpam, SPAM_LIMIT } = require('../events/automod');
-    assert.equal(classifyContent('Bak https://example.com', { link: true }), 'İzinsiz bağlantı');
-    assert.equal(classifyContent('discord.gg/test123', { invite: true }), 'Discord sunucu daveti');
+    assert.equal(classifyContent('Bak https://example.com', {}), 'İzinsiz bağlantı');
+    assert.equal(classifyContent('www.example.com', {}), 'İzinsiz bağlantı');
+    assert.equal(classifyContent('example.com/test', {}), 'İzinsiz bağlantı');
+    assert.equal(classifyContent('example[.]com', {}), 'İzinsiz bağlantı');
+    assert.equal(classifyContent('example dot com', {}), 'İzinsiz bağlantı');
+    assert.equal(classifyContent('discord.gg/test123', {}), 'Discord sunucu daveti');
     assert.equal(classifyContent('normal mesaj', { link: true, invite: true }), null);
     assert.equal(classifyContent('BU ÇOK ÖNEMLİ BİR MESAJDIR', { caps: true }), 'Aşırı büyük harf kullanımı');
     let spamRows=[]; for(let n=0;n<SPAM_LIMIT;n++) spamRows=evaluateSpam(spamRows,1000+n,'tekrar').rows;
